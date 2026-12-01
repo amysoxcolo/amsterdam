@@ -138,7 +138,7 @@ func AttachmentSend(ctxt ui.AmContext) (string, any) {
 	})
 
 	// Send the attachment data.
-	ctxt.SetOutputType(info.MIMEType)
+	ctxt.SetPageOption("outputType", info.MIMEType)
 	if !strings.HasPrefix(info.MIMEType, "image/") {
 		ctxt.SetHeader("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", info.Filename))
 	}

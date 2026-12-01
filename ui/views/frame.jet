@@ -14,8 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="{{ GlobalConfig.Site.Description }}">
-    <title>{{ .FrameTitle() | raw }} - {{ GlobalConfig.Site.Title }}</title>
+    <meta name="description" content="{{ __description }}">
+    <title>{{ __frameTitle | raw }} - {{ GlobalConfig.Site.Title }}</title>
     <link rel="icon" href="{{ GlobalConfig.Site.SiteIcon.Path }}" type="{{ GlobalConfig.Site.SiteIcon.Type }}" />
     <link rel="shortcut icon" href="{{ GlobalConfig.Site.SiteShortcutIcon }}" />
     <link rel="apple-touch-icon" href="{{ GlobalConfig.Site.SiteAppleIcon }}" />

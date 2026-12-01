@@ -46,10 +46,17 @@ func (e *panicRecoveryErr) Unwrap() error {
 
 // doFrameRender renders the outer frame template with an inner template.
 func doFrameRender(ctxt *echo.Context, amctxt AmContext, statusCode int, innerPage string) error {
-	if amctxt.FrameTitle() == "" {
+	t := amctxt.GetPageOption("frameTitle")
+	if t == "" {
 		log.Errorf("*** NO FRAME TITLE set for path %s", amctxt.URLPath())
-		amctxt.SetFrameTitle("<<< NO FRAME TITLE >>>")
+		t = "<<< NO FRAME TITLE >>>"
 	}
+	amctxt.VarMap().Set("__frameTitle", t)
+	t = amctxt.GetPageOption("description")
+	if t == "" {
+		t = config.GlobalConfig.Site.Description
+	}
+	amctxt.VarMap().Set("__description", t)
 	amctxt.VarMap().Set("__innerPage", innerPage)
 	menus := make([]*MenuDefinition, 2)
 	switch amctxt.LeftMenu() {
@@ -186,9 +193,9 @@ func AmSendPageData(ctxt *echo.Context, amctxt AmContext, command string, data a
 	var err error
 	switch command {
 	case "bytes":
-		err = ctxt.Blob(httprc, amctxt.OutputType(), data.([]byte))
+		err = ctxt.Blob(httprc, amctxt.GetPageOption("outputType"), data.([]byte))
 	case "stream":
-		err = ctxt.Stream(httprc, amctxt.OutputType(), data.(io.Reader))
+		err = ctxt.Stream(httprc, amctxt.GetPageOption("outputType"), data.(io.Reader))
 	case "redirect":
 		err = ctxt.Redirect(http.StatusFound, data.(string))
 	case "nocontent":

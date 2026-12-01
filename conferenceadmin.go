@@ -739,7 +739,7 @@ func ConferenceExport(ctxt ui.AmContext) (string, any) {
 	}()
 
 	// Now we connect the outlet end of the pipe to the output to the browser.
-	ctxt.SetOutputType("text/xml")
+	ctxt.SetPageOption("outputType", "text/xml")
 	ctxt.SetHeader("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
 	return "stream", r
 }

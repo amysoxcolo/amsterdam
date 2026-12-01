@@ -57,7 +57,6 @@ type AmContext interface {
 	FormFieldIsSet(string) bool
 	FormFieldValues(string) ([]string, error)
 	FormFile(string) (*multipart.FileHeader, error)
-	FrameTitle() string
 	FrameMetadata(int) map[string]string
 	Globals() *database.Globals
 	GlobalFlags() *util.OptionSet
@@ -66,7 +65,6 @@ type AmContext interface {
 	IsMemberLocked() bool
 	LeftMenu() string
 	Locator() string
-	OutputType() string
 	Parameter(string) string
 	QueryParamInt(string, int) int
 	RemoteIP() string
@@ -77,7 +75,8 @@ type AmContext interface {
 	SetHeader(string, string)
 	SetLeftMenu(string)
 	SetLoginCookie(string)
-	SetOutputType(string)
+	GetPageOption(string) string
+	SetPageOption(string, string)
 	GetScratch(string) any
 	SetScratch(string, any)
 	GetSession(string) any
@@ -100,9 +99,6 @@ type AmContext interface {
 type amContext struct {
 	echoContext    *echo.Context
 	rendervars     jet.VarMap
-	frameTitle     string
-	frameMeta      map[int]map[string]string
-	outputType     string
 	session        AmSession
 	globals        *database.Globals
 	globalFlags    *util.OptionSet
@@ -115,12 +111,13 @@ type amContext struct {
 
 // AddFrameMetadata adds frame metadata of specified types.
 func (c *amContext) AddFrameMetadata(selector int, name string, value string) {
-	mv, ok := c.frameMeta[selector]
-	if !ok {
-		mv = make(map[string]string)
-		c.frameMeta[selector] = mv
+	key := fmt.Sprintf("fmeta.%d", selector)
+	vals := c.echoContext.Get(key).(map[string]string)
+	if vals == nil {
+		vals = make(map[string]string)
+		c.echoContext.Set(key, vals)
 	}
-	mv[name] = value
+	vals[name] = value
 }
 
 // AddHeader adds a header to the response.
@@ -263,16 +260,12 @@ var emptyMap map[string]string = make(map[string]string)
 
 // FrameMetadata returns the frame metadata for a specified type.
 func (c *amContext) FrameMetadata(selector int) map[string]string {
-	rmap, ok := c.frameMeta[selector]
-	if !ok {
-		rmap = emptyMap
+	key := fmt.Sprintf("fmeta.%d", selector)
+	rmap := c.echoContext.Get(key).(map[string]string)
+	if rmap == nil {
+		return emptyMap
 	}
 	return rmap
-}
-
-// FrameTitle returns the frame title.
-func (c *amContext) FrameTitle() string {
-	return c.frameTitle
 }
 
 // Globals returns a reference to the database globals.
@@ -328,11 +321,6 @@ func (c *amContext) Locator() string {
 		RawFragment: c.echoContext.Request().URL.RawFragment,
 	}
 	return tmp.String()
-}
-
-// OutputType returns the MIME output type set for the current operation.
-func (c *amContext) OutputType() string {
-	return c.outputType
 }
 
 /* Parameter returns the value of a parameter (query parameter or form field) from the request.
@@ -413,7 +401,7 @@ func (c *amContext) SetCommunityContext(param string) error {
 
 // SetFrameTitle sets the frame title for the output.
 func (c *amContext) SetFrameTitle(s string) {
-	c.frameTitle = s
+	c.SetPageOption("frameTitle", s)
 }
 
 // SetHeader sets a header on the output.
@@ -439,9 +427,18 @@ func (c *amContext) SetLoginCookie(auth string) {
 	c.echoContext.SetCookie(cookie)
 }
 
-// SetOutputType sets the MIME output type for the current operation.
-func (c *amContext) SetOutputType(typ string) {
-	c.outputType = typ
+// GetPageOption gets a page option string.
+func (c *amContext) GetPageOption(name string) string {
+	rc := c.echoContext.Get("pgopt." + name)
+	if rc == nil {
+		return ""
+	}
+	return rc.(string)
+}
+
+// SetPageOption sets a page option string.
+func (c *amContext) SetPageOption(name string, value string) {
+	c.echoContext.Set("pgopt."+name, value)
 }
 
 // GetScratch returns a value in the per-request scratchpad.
@@ -531,9 +528,6 @@ func newContext(ctxt *echo.Context) (*amContext, error) {
 	if tmp == nil {
 		rc = &amContext{
 			rendervars: make(jet.VarMap),
-			frameTitle: "",
-			frameMeta:  make(map[int]map[string]string),
-			outputType: "",
 		}
 	} else {
 		rc = tmp.(*amContext)
@@ -612,9 +606,6 @@ func contextRecycler(incoming chan *amContext, done chan bool) {
 	for c := range incoming {
 		c.echoContext = nil
 		c.rendervars = make(jet.VarMap)
-		c.frameTitle = ""
-		c.frameMeta = make(map[int]map[string]string)
-		c.outputType = ""
 		c.session = nil
 		c.globals = nil
 		c.globalFlags = nil
