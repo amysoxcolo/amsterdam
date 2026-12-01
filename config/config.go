@@ -85,11 +85,12 @@ func (*AmCLI) Epilogue() string {
 // AmConfig holds the configuration of the application as read from YAML.
 type AmConfig struct {
 	Site struct {
-		Production bool   `yaml:"production"`
-		Listen     string `yaml:"listen"`
-		BaseURL    string `yaml:"baseURL"`
-		Title      string `yaml:"title"`
-		SiteIcon   struct {
+		Production  bool   `yaml:"production"`
+		Listen      string `yaml:"listen"`
+		BaseURL     string `yaml:"baseURL"`
+		Title       string `yaml:"title"`
+		Description string `yaml:"description"`
+		SiteIcon    struct {
 			Path string `yaml:"path"`
 			Type string `yaml:"type"`
 		} `yaml:"siteIcon"`

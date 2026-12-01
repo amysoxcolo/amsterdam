@@ -13,6 +13,7 @@ site:
   listen: ":1323"
   baseURL: "http://localhost:1323"
   title: "Amsterdam Web Communities System"
+  description: "An Amsterdam community site."
   siteIcon:
     path: "/img/builtin/AmsterdamIcon32.png"
     type: "image/png"
