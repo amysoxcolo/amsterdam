@@ -714,10 +714,14 @@ func SystemAudit(ctxt ui.AmContext) (string, any) {
 	ofs := 0
 	maxRecs := ctxt.Globals().NumAuditPage
 	if ctxt.Verb() == "POST" {
-		if ctxt.FormFieldIsSet("prev") {
-			ofs = min(0, ofs-int(maxRecs))
-		} else if ctxt.FormFieldIsSet("next") {
-			ofs += int(maxRecs)
+		pofs, err := ctxt.FormFieldInt("ofs")
+		if err == nil {
+			ofs = pofs
+			if ctxt.FormFieldIsSet("prev") {
+				ofs = max(0, ofs-int(maxRecs))
+			} else if ctxt.FormFieldIsSet("next") {
+				ofs += int(maxRecs)
+			}
 		}
 	}
 
