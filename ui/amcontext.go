@@ -112,10 +112,13 @@ type amContext struct {
 // AddFrameMetadata adds frame metadata of specified types.
 func (c *amContext) AddFrameMetadata(selector int, name string, value string) {
 	key := fmt.Sprintf("fmeta.%d", selector)
-	vals := c.echoContext.Get(key).(map[string]string)
-	if vals == nil {
+	var vals map[string]string
+	v := c.echoContext.Get(key)
+	if v == nil {
 		vals = make(map[string]string)
 		c.echoContext.Set(key, vals)
+	} else {
+		vals = v.(map[string]string)
 	}
 	vals[name] = value
 }
@@ -261,11 +264,11 @@ var emptyMap map[string]string = make(map[string]string)
 // FrameMetadata returns the frame metadata for a specified type.
 func (c *amContext) FrameMetadata(selector int) map[string]string {
 	key := fmt.Sprintf("fmeta.%d", selector)
-	rmap := c.echoContext.Get(key).(map[string]string)
+	rmap := c.echoContext.Get(key)
 	if rmap == nil {
 		return emptyMap
 	}
-	return rmap
+	return rmap.(map[string]string)
 }
 
 // Globals returns a reference to the database globals.
