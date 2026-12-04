@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -172,12 +173,15 @@ func (c *amContext) CurrentCommunity() *database.Community {
 // CurrentUser returns the current user from the session.
 func (c *amContext) CurrentUser() *database.User {
 	if c.user == nil {
-		id, ok := c.session.Uid()
-		var err error
-		var u *database.User
-		if ok {
-			u, err = database.AmGetUser(c.echoContext.Request().Context(), id)
-		} else {
+		var err error = nil
+		var u *database.User = nil
+		if c.session != nil {
+			id, ok := c.session.Uid()
+			if ok {
+				u, err = database.AmGetUser(c.echoContext.Request().Context(), id)
+			}
+		}
+		if u == nil && err == nil {
 			u, err = database.AmGetAnonUser(c.echoContext.Request().Context())
 		}
 		if err != nil {
@@ -306,6 +310,9 @@ func (c *amContext) IsMemberLocked() bool {
 
 // LeftMenu returns the current left menu selector.
 func (c *amContext) LeftMenu() string {
+	if c.session == nil {
+		return "top"
+	}
 	rc, ok := c.session.Get("leftMenu")
 	if ok {
 		return rc.(string)
@@ -432,6 +439,9 @@ func (c *amContext) SetLoginCookie(auth string) {
 
 // GetPageOption gets a page option string.
 func (c *amContext) GetPageOption(name string) string {
+	if c.echoContext == nil {
+		return ""
+	}
 	rc := c.echoContext.Get("pgopt." + name)
 	if rc == nil {
 		return ""
@@ -441,11 +451,16 @@ func (c *amContext) GetPageOption(name string) string {
 
 // SetPageOption sets a page option string.
 func (c *amContext) SetPageOption(name string, value string) {
-	c.echoContext.Set("pgopt."+name, value)
+	if c.echoContext != nil {
+		c.echoContext.Set("pgopt."+name, value)
+	}
 }
 
 // GetScratch returns a value in the per-request scratchpad.
 func (c *amContext) GetScratch(name string) any {
+	if c.echoContext == nil {
+		return nil
+	}
 	return c.echoContext.Get("am." + name)
 }
 
@@ -456,6 +471,9 @@ func (c *amContext) SetScratch(name string, val any) {
 
 // GetSession returns a session variable.
 func (c *amContext) GetSession(name string) any {
+	if c.session == nil {
+		return nil
+	}
 	rc, _ := c.session.Get("x." + name)
 	return rc
 }
@@ -488,6 +506,9 @@ func (c *amContext) URLParamInt(name string) (int, error) {
 
 // URLPath returns the path component of the request URL.
 func (c *amContext) URLPath() string {
+	if c.echoContext == nil {
+		return ""
+	}
 	return c.echoContext.Request().URL.Path
 }
 
@@ -526,16 +547,18 @@ var amContextRecycleBin chan *amContext
  *     Standard Go error status.
  */
 func newContext(ctxt *echo.Context) (*amContext, error) {
+	// Get the amContext either out of the free pool or by allocation.
 	var rc *amContext
 	tmp := freeContext.Get()
 	if tmp == nil {
-		rc = &amContext{
+		rc = new(amContext{
 			rendervars: make(jet.VarMap),
-		}
+		})
 	} else {
 		rc = tmp.(*amContext)
 	}
 
+	// Pull in the globals from the database.
 	var err error
 	if rc.globals, err = database.AmGlobals(ctxt.Request().Context()); err != nil {
 		amContextRecycleBin <- rc
@@ -546,8 +569,14 @@ func newContext(ctxt *echo.Context) (*amContext, error) {
 		return nil, err
 	}
 
+	// Bind the amContext to the Echo context.
 	rc.echoContext = ctxt
 	ctxt.Set("__amsterdam_context", rc)
+
+	// Prefill new context as required.
+	rc.SetPageOption("canonical", fmt.Sprintf("%s%s", strings.TrimSuffix(config.GlobalComputedConfig.BaseURL, "/"), ctxt.Request().URL.Path))
+
+	// Pick up the session and its information.
 	stmp := ctxt.Get("AmSessionStore")
 	if stmp != nil {
 		store := stmp.(AmSessionStore)

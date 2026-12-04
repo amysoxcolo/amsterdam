@@ -29,7 +29,8 @@
             "program": "${workspaceFolder}",
             "env": {
                 "AMSTERDAM_CONFIG": "${env:HOME}/Erbosoft/emreborn/amsterdam.yaml",
-                "AMSTERDAM_DEBUG": "true"
+                "AMSTERDAM_DEBUG": "true",
+                "AMSTERDAM_BASEURL": "http://localhost:1323"
             }
         },
     ]

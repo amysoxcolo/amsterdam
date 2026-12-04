@@ -62,6 +62,9 @@ const (
 // ErrNoPostData is returned if post data is missing.
 var ErrNoPostData = errors.New("no post data")
 
+// ErrNoAttachmentScribbled is returned if there's no attachment data because the post is scribbled
+var ErrNoAttachmentScribbled = errors.New("no attachment data for scribbled post")
+
 // Creator returns the creator of the post.
 func (p *PostHeader) Creator(ctx context.Context) (*User, error) {
 	return AmGetUser(ctx, p.CreatorUid)
@@ -88,7 +91,7 @@ func (p *PostHeader) IsPublished(ctx context.Context) (bool, error) {
  */
 func (p *PostHeader) AttachmentInfo(ctx context.Context) (*PostAttachInfo, error) {
 	if p.ScribbleDate != nil && p.ScribbleUid != nil {
-		return nil, errors.New("no attachment data for scribbled post")
+		return nil, ErrNoAttachmentScribbled
 	}
 	row := amdb.QueryRowContext(ctx, "SELECT filename, mimetype, datalen FROM postattach WHERE postid = ?", p.PostId)
 	rc := new(PostAttachInfo)
@@ -112,7 +115,7 @@ func (p *PostHeader) AttachmentInfo(ctx context.Context) (*PostAttachInfo, error
  */
 func (p *PostHeader) AttachmentData(ctx context.Context, bugWorkaround bool) ([]byte, error) {
 	if p.ScribbleDate != nil && p.ScribbleUid != nil {
-		return nil, errors.New("no attachment data for scribbled post")
+		return nil, ErrNoAttachmentScribbled
 	}
 	row := amdb.QueryRowContext(ctx, "SELECT datalen, stgmethod, data FROM postattach WHERE postid = ?", p.PostId)
 	var datalen int32

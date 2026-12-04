@@ -12,7 +12,7 @@
 Hi! I would like to invite you to join the "{{ comm.Name }}" community on
 {{ GlobalConfig.Site.Title }}.  To do so, you must register as a user, which
 is absolutely free!  Just point your Web browser at
-<{{ GlobalConfig.Site.BaseURL }}/comm/{{ comm.Alias }}> and click the "Create Account"
+<{{ GlobalComputedConfig.BaseURL }}/comm/{{ comm.Alias }}> and click the "Create Account"
 link at the top of the page, or click the "Log In" link if you already have
 a Amsterdam account.  Once you have completed the process, click the "Join Now"
 button.  You will be prompted for the "password" for this community, which is

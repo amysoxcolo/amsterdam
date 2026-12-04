@@ -60,6 +60,7 @@ type AmCLI struct {
 	DatabasePassword string `arg:"-p,--database-password,env:AMSTERDAM_DATABASE_PASSWORD" help:"Password for the database server."`
 	DatabaseHost     string `arg:"-t,--database-host,env:AMSTERDAM_DATABASE_HOST" help:"Hostname for the database server."`
 	DatabaseUser     string `arg:"-u,--database-user,env:AMSTERDAM_DATABASE_USER" help:"User name for the database server."`
+	BaseURL          string `arg:"-B,--base-url,env:AMSTERDAM_BASEURL" help:"Base URL for the application as referenced in the code."`
 	DebugPanic       bool   `arg:"--debug-panic" help:"Development Only - disable Echo panic recovery"`
 	BuggyAttachments bool   `arg:"--buggy-attachments" help:"Some attachments may be buggy - truncate data if necessary"`
 }
@@ -242,6 +243,7 @@ type AmConfigComputed struct {
 	MailAuthType       string          // SMTP auth type
 	MailUser           string          // SMTP user name
 	MailPassword       string          // SMTP password
+	BaseURL            string          // base URL to use in code
 	PanicRecoveryStack int32           // stack size for panic recovery
 	UploadMaxSize      int32           // maximum upload size in bytes
 	UploadNoCompress   map[string]bool // which upload types are not compressed?
@@ -454,6 +456,7 @@ func SetupConfig() {
 	GlobalComputedConfig.MailAuthType = util.IIF(CommandLine.MailAuthType != "", CommandLine.MailAuthType, GlobalConfig.Email.AuthType)
 	GlobalComputedConfig.MailUser = util.IIF(CommandLine.MailUser != "", CommandLine.MailUser, GlobalConfig.Email.User)
 	GlobalComputedConfig.MailPassword = util.IIF(CommandLine.MailPassword != "", CommandLine.MailPassword, GlobalConfig.Email.Password)
+	GlobalComputedConfig.BaseURL = util.IIF(CommandLine.BaseURL != "", CommandLine.BaseURL, GlobalConfig.Site.BaseURL)
 	tmp, err := humanize.ParseBytes(GlobalConfig.Rendering.PanicRecovery.StackDataSize)
 	if err != nil {
 		panic(err.Error())

@@ -75,7 +75,7 @@ func AmNotFoundHandler(ctxt ui.AmContext) (string, any) {
  *     c - The Echo context error is being handled on.
  */
 func AmErrorHandler(c *echo.Context, err error) {
-	log.Infof("-> AmErrorHandler on path %s", c.Request().URL.Path)
+	log.Infof("-> AmErrorHandler on path %s - %v", c.Request().URL.Path, err)
 	if c.Response().(*echo.Response).Committed {
 		return
 	}

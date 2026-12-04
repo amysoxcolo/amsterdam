@@ -18,7 +18,7 @@ of the "{{ communityName }}" community on the Amsterdam community system.
 {{ text | raw }}
 --------------------------------------------------------------------------
 Join the ongoing discussion at:
-{{ GlobalConfig.Site.BaseURL }}/go/{{ topicLink }}
+{{ GlobalComputedConfig.BaseURL }}/go/{{ topicLink }}
 
 To stop receiving new posts in this topic by E-mail, visit the above URL,
 click the "Manage" button, and click the "Stop Subscribing To This Topic" link.

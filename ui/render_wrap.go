@@ -57,6 +57,7 @@ func doFrameRender(ctxt *echo.Context, amctxt AmContext, statusCode int, innerPa
 		t = config.GlobalConfig.Site.Description
 	}
 	amctxt.VarMap().Set("__description", t)
+	amctxt.VarMap().Set("__canonical", amctxt.GetPageOption("canonical"))
 	amctxt.VarMap().Set("__innerPage", innerPage)
 	menus := make([]*MenuDefinition, 2)
 	switch amctxt.LeftMenu() {
@@ -299,6 +300,7 @@ func AmWithTempContext(c *echo.Context, fn AmPageFunc) error {
 			return err
 		}
 		ctxt = ac
+		ac.echoContext = c
 		defer func() {
 			amContextRecycleBin <- ac
 		}()

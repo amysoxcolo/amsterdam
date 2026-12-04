@@ -16,7 +16,7 @@ E-mail Address" dialog on the system when indicated.
 
 Your confirmation number for your account "{{ username }}" is {{ confnum }}.
 
-Access the E-mail verification dialog at <{{ GlobalConfig.Site.BaseURL }}/verify>.
+Access the E-mail verification dialog at <{{ GlobalComputedConfig.BaseURL }}/verify>.
 
 Thank you, and enjoy the Amsterdam conferencing system!
 

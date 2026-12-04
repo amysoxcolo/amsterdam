@@ -14,6 +14,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -372,7 +373,11 @@ func templatePostText(args jet.Arguments) reflect.Value {
 	ctxt := args.Get(1).Convert(reflect.TypeFor[ui.AmContext]()).Interface().(ui.AmContext)
 	rc, err := post.Text(ctxt.Ctx())
 	if err != nil {
-		args.Panicf("templatePostText could not get post text from post #%d: %v", post.PostId, err)
+		if errors.Is(err, database.ErrNoPostData) {
+			rc = "<b><i>[[ no post data found ]]</i></b>"
+		} else {
+			args.Panicf("templatePostText could not get post text from post #%d: %v", post.PostId, err)
+		}
 	}
 	return reflect.ValueOf(rc)
 }
@@ -420,7 +425,7 @@ func templateAttachmentInfo(args jet.Arguments) reflect.Value {
 	post := args.Get(0).Convert(reflect.TypeFor[*database.PostHeader]()).Interface().(*database.PostHeader)
 	ctxt := args.Get(1).Convert(reflect.TypeFor[ui.AmContext]()).Interface().(ui.AmContext)
 	rc, err := post.AttachmentInfo(ctxt.Ctx())
-	if err != nil {
+	if err != nil && !errors.Is(err, database.ErrNoAttachmentScribbled) {
 		args.Panicf("templateAttachmentInfo unable to get attachment info for post #%d: %v", post.PostId, err)
 	}
 	if rc == nil {
