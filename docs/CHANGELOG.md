@@ -1,5 +1,16 @@
 # Changelog
 
+## Release 0.2.2 - December 4, 2026
+
+### Bug Fixes
+
+* Fixed template rendering panics causing crashes when rendering certain topics in Electric Minds Reborn.
+* Fixed a bug with pagination on the System Audit Logs page.
+
+### Enhancements
+
+* Added support for more metadata in pages: description, generator, canonical link.
+
 ## Release 0.2.1 - November 14, 2026
 
 ### Bug Fixes

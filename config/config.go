@@ -32,7 +32,7 @@ import (
 )
 
 // AMSTERDAM_VERSION contains the version number of Amsterdam.
-const AMSTERDAM_VERSION = "0.2.1"
+const AMSTERDAM_VERSION = "0.2.2"
 
 // AMSTERDAM_COPYRIGHT contains the copyright dates for Amsterdam.
 const AMSTERDAM_COPYRIGHT = "2025-2026"
