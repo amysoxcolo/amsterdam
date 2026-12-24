@@ -291,7 +291,7 @@ func main() {
 		HidePort:        true,
 		GracefulTimeout: GRACEFUL_SHUTDOWN_TIMEOUT,
 		OnShutdownError: func(err error) {
-			log.Fatalf("error in shutting down the server: %v", err)
+			log.Errorf("OnShutdownError: SHUTDOWN FAILURE: %v", err)
 		},
 		BeforeServeFunc: func(s *http.Server) error {
 			s.ReadTimeout = time.Duration(config.GlobalConfig.Tuning.Timeouts.HttpRead) * time.Second
@@ -303,16 +303,17 @@ func main() {
 	}
 
 	stime := time.Since(SystemStartTime)
-	log.Infof("Amsterdam %s startup sequence completed in %v", config.AMSTERDAM_VERSION, stime)
+	log.Infof("*** Amsterdam %s startup sequence completed in %v", config.AMSTERDAM_VERSION, stime)
 
 	// Start server
 	go func() {
 		if err := sconf.Start(ctx, e); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("shutting down the server: %v", err)
+			log.Errorf("ABNORMAL SHUTDOWN: %v", err)
 		}
 	}()
 
 	// Wait for the context to be done, when the server is shut down.
 	<-ctx.Done()
-	log.Infof("Amsterdam shut down")
+	stime = time.Since(SystemStartTime)
+	log.Infof("*** Amsterdam shut down (ran %v) ***", stime)
 }
