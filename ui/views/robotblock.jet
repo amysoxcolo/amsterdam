@@ -1,0 +1,36 @@
+{*
+ * Amsterdam Web Communities System
+ * Copyright (c) 2025-2026 Erbosoft Metaverse Design Solutions, All Rights Reserved
+ * 
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ *}
+<div class="p-4">
+    <div class="mb-6">
+        <div class="flex items-baseline gap-2">
+            <h1 class="text-blue-800 text-4xl font-bold mb-2">Robot Blocking Settings</h1>
+        </div>
+        <hr class="border-2 border-gray-400 w-4/5 mb-4">
+    </div>
+    <form name="robotblockform" method="POST" action="/TODO" class="max-w-2xl">
+        <div class="bg-gray-50 p-6 rounded-lg">
+            <div class="space-y-4">
+                <div class="flex items-center">
+                    <div class="w-24 text-right pr-4">
+                        <label for="b_codingagent" class="flex-1 text-black text-sm">Coding Agents</label>
+                        <input type="checkbox" id="b_codingagent" name="b_codingagent" value="Y"
+                               {{ if blockCodingAgent }}checked{{ end }}
+                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
+                        <input type="checkbox" id="f_codingagent" name="f_codingagent" value="Y"
+                               {{ if filterCodingAgent }}checked{{ end }}
+                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</div>

@@ -32,6 +32,7 @@ type Globals struct {
 	NumAuditPage            int32  `db:"num_audit_page"`
 	CommunityCreateLevel    int32  `db:"comm_create_lvl"`
 	flags                   *util.OptionSet
+	robotBlock              *util.OptionSet
 }
 
 // GlobalProperties contains global property entries.
@@ -42,13 +43,36 @@ type GlobalProperties struct {
 
 // Global property indexes defined.
 const (
-	GlobalPropFlags = int32(0)
+	GlobalPropFlags       = int32(0)
+	GlobalRobotBlockFlags = int32(1)
 )
 
 // Global flag indexes defined.
 const (
 	GlobalFlagPicturesInPosts = uint(0)
 	GlobalFlagNoCategories    = uint(1)
+)
+
+// Robot-blocking flags defined.
+const (
+	RobotBlockCodingAgents       = uint(0)
+	RobotBlockAIAssistants       = uint(1)
+	RobotBlockAIAgents           = uint(2)
+	RobotBlockAITrainingCrawlers = uint(3)
+	RobotBlockAISearchCrawlers   = uint(4)
+	RobotBlockAIIngestCrawlers   = uint(5)
+	RobotBlockSearchCrawlers     = uint(6)
+	RobotBlockSEOBots            = uint(7)
+	// indexes 8-11 reserved for future use
+	RobotFilterCodingAgents       = uint(12)
+	RobotFilterAIAssistants       = uint(13)
+	RobotFilterAIAgents           = uint(14)
+	RobotFilterAITrainingCrawlers = uint(15)
+	RobotFilterAISearchCrawlers   = uint(16)
+	RobotFilterAIIngestCrawlers   = uint(17)
+	RobotFilterSearchCrawlers     = uint(18)
+	RobotFilterSEOBots            = uint(19)
+	// indexes 20-23 reserved for future use
 )
 
 // theGlobals contains the singleton instance of Globals.
@@ -102,6 +126,31 @@ func (g *Globals) SaveFlags(ctx context.Context, f *util.OptionSet) error {
 	err := AmSetGlobalProperty(ctx, GlobalPropFlags, s)
 	if err == nil {
 		g.flags = f
+	}
+	return err
+}
+
+// RobotBlock returns the robot-blocking flags.
+func (g *Globals) RobotBlock(ctx context.Context) (*util.OptionSet, error) {
+	g.Mutex.Lock()
+	defer g.Mutex.Unlock()
+	if g.robotBlock == nil {
+		s, err := AmGetGlobalProperty(ctx, GlobalRobotBlockFlags)
+		if err != nil {
+			return nil, err
+		}
+		g.robotBlock = util.OptionSetFromString(s)
+	}
+	return g.robotBlock, nil
+}
+
+func (g *Globals) SaveRobotBlock(ctxt context.Context, f *util.OptionSet) error {
+	s := f.AsString()
+	g.Mutex.Lock()
+	defer g.Mutex.Unlock()
+	err := AmSetGlobalProperty(ctxt, GlobalRobotBlockFlags, s)
+	if err == nil {
+		g.robotBlock = f
 	}
 	return err
 }
@@ -173,7 +222,7 @@ func AmGetGlobalProperty(ctx context.Context, index int32) (string, error) {
 func AmSetGlobalProperty(ctx context.Context, index int32, value string) error {
 	globalPropMutex.Lock()
 	defer globalPropMutex.Unlock()
-	_, updateMode := globalProps[index]
+	oldVal, updateMode := globalProps[index]
 	if !updateMode {
 		var tmpdata string
 		err := amdb.GetContext(ctx, &tmpdata, "SELECT data FROM propglobal WHERE ndx = ?", index)
@@ -185,6 +234,9 @@ func AmSetGlobalProperty(ctx context.Context, index int32, value string) error {
 		default:
 			return err
 		}
+	}
+	if updateMode && oldVal == value {
+		return nil
 	}
 	var err error = nil
 	if updateMode {
