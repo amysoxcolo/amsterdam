@@ -901,6 +901,7 @@ func RobotBlockForm(ctxt ui.AmContext) (string, any) {
 	ctxt.VarMap().Set("filterSearchCrawler", rb.Get(database.RobotFilterSearchCrawlers))
 	ctxt.VarMap().Set("filterSEOBot", rb.Get(database.RobotFilterSEOBots))
 
+	ctxt.SetFrameTitle("Robot Blocking Settings")
 	return "framed", "robotblock.jet"
 }
 

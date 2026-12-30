@@ -113,8 +113,8 @@ func (h *SlogLogrusHandler) WithGroup(name string) slog.Handler {
  *----------------------------------------------------------------------------
  */
 
-// LoggingMiddleware installs Logrus logging into the Echo middleware chain.
-func LoggingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
+// AmLoggingMiddleware installs Logrus logging into the Echo middleware chain.
+func AmLoggingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		req := c.Request()
 		orgReq := req

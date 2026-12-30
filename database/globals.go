@@ -75,6 +75,9 @@ const (
 	// indexes 20-23 reserved for future use
 )
 
+// GlobalPropNotify is a function that can be called when the value of a global property changes.
+type GlobalPropNotify func(int32)
+
 // theGlobals contains the singleton instance of Globals.
 var theGlobals *Globals = nil
 
@@ -83,6 +86,9 @@ var globalsMutex sync.Mutex
 
 // globalProps is the global properties store.
 var globalProps map[int32]string = make(map[int32]string)
+
+// globalNotifies is the map of global property notification functions.
+var globalNotifies map[int32][]GlobalPropNotify = make(map[int32][]GlobalPropNotify)
 
 // globalPropMutex controls access to globalProps.
 var globalPropMutex sync.Mutex
@@ -246,6 +252,25 @@ func AmSetGlobalProperty(ctx context.Context, index int32, value string) error {
 	}
 	if err == nil {
 		globalProps[index] = value
+		if nfy, ok := globalNotifies[index]; ok {
+			for _, nf := range nfy {
+				nf(index)
+			}
+		}
 	}
 	return err
+}
+
+// AmRegisterGlobalPropNotify registers a function to be called when the value of a global property is changed.
+func AmRegisterGlobalPropNotify(index int32, nf GlobalPropNotify) {
+	globalPropMutex.Lock()
+	defer globalPropMutex.Unlock()
+	nfy, ok := globalNotifies[index]
+	if ok {
+		globalNotifies[index] = append(nfy, nf)
+	} else {
+		a := make([]GlobalPropNotify, 1)
+		a[0] = nf
+		globalNotifies[index] = a
+	}
 }

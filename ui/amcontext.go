@@ -662,8 +662,8 @@ func setupContext() func() {
 	}
 }
 
-// ContextCreator is middleware that creates and recycles the AmContext.
-func ContextCreator(next echo.HandlerFunc) echo.HandlerFunc {
+// AmContextCreator is middleware that creates and recycles the AmContext.
+func AmContextCreator(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		myctxt, err := newContext(c)
 		if err == nil {

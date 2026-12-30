@@ -25,8 +25,8 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// IPBanTest is middleware that handles the IP banning.
-func IPBanTest(next echo.HandlerFunc) echo.HandlerFunc {
+// AmIPBanTest is middleware that handles the IP banning.
+func AmIPBanTest(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		// Check IP banning.
 		banmsg, banerr := database.AmTestIPBan(c.Request().Context(), c.RealIP())
@@ -41,8 +41,8 @@ func IPBanTest(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// CookieLoginTest is middleware that handles cookie logins.
-func CookieLoginTest(next echo.HandlerFunc) echo.HandlerFunc {
+// AmCookieLoginTest is middleware that handles cookie logins.
+func AmCookieLoginTest(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		amctxt := AmContextFromEchoContext(c)
 		// Check for cookie login.
@@ -75,8 +75,8 @@ func CookieLoginTest(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// SetCommunity is middleware that sets the community context based on the URL.
-func SetCommunity(next echo.HandlerFunc) echo.HandlerFunc {
+// AmSetCommunity is middleware that sets the community context based on the URL.
+func AmSetCommunity(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		ctxt := AmContextFromEchoContext(c)
 		err := ctxt.SetCommunityContext(ctxt.URLParam("cid"))
@@ -92,8 +92,8 @@ func SetCommunity(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// ValidateConference is middleware that validates the user has access to the community's conference facility.
-func ValidateConference(next echo.HandlerFunc) echo.HandlerFunc {
+// AmValidateConference is middleware that validates the user has access to the community's conference facility.
+func AmValidateConference(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		ctxt := AmContextFromEchoContext(c)
 		comm := ctxt.CurrentCommunity() // set by middleware
@@ -114,8 +114,8 @@ func ValidateConference(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// SetConference is middleware that sets the conference context based on the URL.
-func SetConference(next echo.HandlerFunc) echo.HandlerFunc {
+// AmSetConference is middleware that sets the conference context based on the URL.
+func AmSetConference(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		ctxt := AmContextFromEchoContext(c)
 		conf, err := database.AmGetConferenceByAlias(ctxt.Ctx(), ctxt.CurrentCommunity().Id, ctxt.URLParam("confid"))
@@ -142,8 +142,8 @@ func SetConference(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// SetTopic is middleware that sets the topic context based on the URL.
-func SetTopic(next echo.HandlerFunc) echo.HandlerFunc {
+// AmSetTopic is middleware that sets the topic context based on the URL.
+func AmSetTopic(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		ctxt := AmContextFromEchoContext(c)
 		conf := ctxt.GetScratch("currentConference").(*database.Conference)

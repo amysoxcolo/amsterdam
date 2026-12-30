@@ -72,13 +72,13 @@ func setupEcho() *echo.Echo {
 	} else {
 		log.Warn("WARNING: --debug-panic in effect - DO NOT use this in production!")
 	}
-	e.Use(LoggingMiddleware)
+	e.Use(AmLoggingMiddleware)
 
 	// set up the rate limiter from the configuration
 	rateLimiter := AmSetupRateLimiter()
 
 	// This is the set of all middleware functions used by the UI, as opposed to other things.
-	uiset := []echo.MiddlewareFunc{ui.SessionStoreInjector, ui.ContextCreator, rateLimiter, ui.IPBanTest, ui.CookieLoginTest}
+	uiset := []echo.MiddlewareFunc{ui.AmSessionStoreInjector, ui.AmContextCreator, rateLimiter, ui.AmIPBanTest, ui.AmCookieLoginTest}
 
 	e.RouteNotFound("/*", ui.AmWrap(AmNotFoundHandler), uiset...)
 	fs, err := config.AmOpenExternalContentPath()
@@ -90,6 +90,7 @@ func setupEcho() *echo.Echo {
 		e.GET("/fext/*", ui.AmWrap(ui.AmStaticFramePage(fs, "/fext/")), uiset...)
 	}
 	e.Match(GetAndPost, "/TODO/*", ui.AmWrap(NotImplPage), uiset...)
+	e.GET("/robots.txt", ui.AmRobotsTxt)
 	e.GET("/img/*", ui.AmServeImage)
 	e.GET("/images/*", ui.AmServeImage)
 	if config.GlobalConfig.Rendering.VeniceCompatibleImageURLs {
@@ -148,7 +149,7 @@ func setupEcho() *echo.Echo {
 	// community group
 	uiset2 := make([]echo.MiddlewareFunc, len(uiset), len(uiset)+1)
 	copy(uiset2, uiset)
-	commGroup := e.Group("/comm/:cid", append(uiset2, ui.SetCommunity)...)
+	commGroup := e.Group("/comm/:cid", append(uiset2, ui.AmSetCommunity)...)
 	fn := ui.AmWrap(ShowCommunity)
 	commGroup.GET("", fn)
 	commGroup.GET("/profile", fn)
@@ -179,11 +180,11 @@ func setupEcho() *echo.Echo {
 	// conference group
 	commGroup.GET("/create_conf", ui.AmWrap(CreateConferenceForm))
 	commGroup.POST("/create_conf", ui.AmWrap(CreateConference))
-	commGroup.GET("/manage_conf", ui.AmWrap(ManageConferenceList), ui.ValidateConference)
-	commGroup.GET("/manage_conf/del/:confid", ui.AmWrap(ManageDeleteConference), ui.ValidateConference, ui.SetConference)
-	commGroup.GET("/conf", ui.AmWrap(Conferences), ui.ValidateConference)
+	commGroup.GET("/manage_conf", ui.AmWrap(ManageConferenceList), ui.AmValidateConference)
+	commGroup.GET("/manage_conf/del/:confid", ui.AmWrap(ManageDeleteConference), ui.AmValidateConference, ui.AmSetConference)
+	commGroup.GET("/conf", ui.AmWrap(Conferences), ui.AmValidateConference)
 
-	confGroup := commGroup.Group("/conf/:confid", ui.ValidateConference, ui.SetConference)
+	confGroup := commGroup.Group("/conf/:confid", ui.AmValidateConference, ui.AmSetConference)
 	confGroup.GET("", ui.AmWrap(Topics))
 	confGroup.GET("/new_topic", ui.AmWrap(NewTopicForm))
 	confGroup.POST("/new_topic", ui.AmWrap(NewTopic))
@@ -208,10 +209,10 @@ func setupEcho() *echo.Echo {
 	confGroup.GET("/delete", ui.AmWrap(DeleteConference))
 	confGroup.GET("/hotlist", ui.AmWrap(AddToHotlist))
 	confGroup.GET("/invite", ui.AmWrap(InviteToConference))
-	confGroup.GET("/r/:topic", ui.AmWrap(ReadPosts), ui.SetTopic)
-	confGroup.POST("/r/:topic", ui.AmWrap(PostInTopic), ui.SetTopic)
+	confGroup.GET("/r/:topic", ui.AmWrap(ReadPosts), ui.AmSetTopic)
+	confGroup.POST("/r/:topic", ui.AmWrap(PostInTopic), ui.AmSetTopic)
 
-	opsGroup := confGroup.Group("/op/:topic", ui.SetTopic)
+	opsGroup := confGroup.Group("/op/:topic", ui.AmSetTopic)
 	opsGroup.GET("/find", ui.AmWrap(FindPostsPageTopic))
 	opsGroup.POST("/find", ui.AmWrap(FindPostsTopic))
 	opsGroup.GET("/hide", ui.AmWrap(HideTopic))

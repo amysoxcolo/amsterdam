@@ -405,8 +405,8 @@ func setupSessionManager() func() {
 	}
 }
 
-// SessionStoreInjector is middleware that injects the session store into the context variables.
-func SessionStoreInjector(next echo.HandlerFunc) echo.HandlerFunc {
+// AmSessionStoreInjector is middleware that injects the session store into the context variables.
+func AmSessionStoreInjector(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		c.Set("AmSessionStore", sessionStore)
 		return next(c)
