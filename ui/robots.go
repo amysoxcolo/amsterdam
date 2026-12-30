@@ -14,6 +14,8 @@ package ui
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"net/http"
 	"sync"
 
@@ -22,6 +24,12 @@ import (
 	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/labstack/echo/v5"
 )
+
+// EBLOCKEDROBOT is the error message for a robot that gets blocked.
+var EBLOCKEDROBOT = errors.New("robot blocked by site filter settings")
+
+// ENOCLASSIF is the error message for no classification data being found.
+var ENOCLASSIF = errors.New("no classification data found")
 
 // robotsTxtData is the actual data of the robots.txt file that we serve.
 var robotsTxtData []byte = nil
@@ -111,4 +119,103 @@ func AmRobotsTxt(c *echo.Context) error {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
 	return c.Blob(http.StatusOK, "text/plain; charset=UTF-8", robotsTxtData)
+}
+
+// loadRobotFlags loads the robot filter flags.
+func loadRobotFlags(ctx context.Context) (*util.OptionSet, error) {
+	g, err := database.AmGlobals(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return g.RobotBlock(ctx)
+}
+
+// rf_flags is the cached robot filter flags.
+var rf_flags *util.OptionSet = nil
+
+// rf_flagMutex is the mutex protecting rf_flags.
+var rf_flagMutex sync.Mutex
+
+// AmRobotFilter is middleware that filters out robots as specified in the configuration.
+func AmRobotFilter(next echo.HandlerFunc) echo.HandlerFunc {
+	sync.OnceFunc(func() {
+		database.AmRegisterGlobalPropNotify(database.GlobalRobotBlockFlags, func(int32) {
+			rf_flagMutex.Lock()
+			rf_flags = nil
+			rf_flagMutex.Unlock()
+		})
+	})()
+
+	return func(c *echo.Context) error {
+		// Get our cached flags.
+		var f *util.OptionSet
+		var err error = nil
+		rf_flagMutex.Lock()
+		if rf_flags == nil {
+			rf_flags, err = loadRobotFlags(c.Request().Context())
+		}
+		f = rf_flags
+		rf_flagMutex.Unlock()
+
+		// Check classification data against filter flags.
+		if err == nil {
+			rawClassif := c.Get("classif")
+			if rawClassif != nil {
+				classif := rawClassif.(*agentclass.Classification)
+				switch classif.Category {
+				case "agent":
+					switch classif.Kind {
+					case "coding":
+						if f.Get(database.RobotFilterCodingAgents) {
+							err = EBLOCKEDROBOT
+						}
+					case "assistant":
+						if f.Get(database.RobotFilterAIAssistants) {
+							err = EBLOCKEDROBOT
+						}
+					case "browser":
+						if f.Get(database.RobotFilterAIAgents) {
+							err = EBLOCKEDROBOT
+						}
+					}
+				case "ai-crawler":
+					switch classif.Kind {
+					case "training":
+						if f.Get(database.RobotFilterAITrainingCrawlers) {
+							err = EBLOCKEDROBOT
+						}
+					case "ai-search":
+						if f.Get(database.RobotFilterAISearchCrawlers) {
+							err = EBLOCKEDROBOT
+						}
+					case "ingest":
+						if f.Get(database.RobotFilterAIIngestCrawlers) {
+							err = EBLOCKEDROBOT
+						}
+					}
+				case "crawler":
+					if classif.Kind == "search" && f.Get(database.RobotFilterSearchCrawlers) {
+						err = EBLOCKEDROBOT
+					}
+				case "bot":
+					if classif.Kind == "seo" && f.Get(database.RobotFilterSEOBots) {
+						err = EBLOCKEDROBOT
+					}
+				}
+			} else {
+				err = ENOCLASSIF
+			}
+		}
+
+		// Output blocking error if we blocked it.
+		if err != nil {
+			code := http.StatusInternalServerError
+			if errors.Is(err, EBLOCKEDROBOT) {
+				code = http.StatusForbidden
+			}
+			return c.String(code, err.Error())
+		}
+
+		return next(c)
+	}
 }

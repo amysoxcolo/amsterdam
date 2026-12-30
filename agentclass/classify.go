@@ -46,6 +46,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/labstack/echo/v5"
 )
 
 // Constants reflecting confidence levels.
@@ -679,4 +681,13 @@ func AmClassify(headers http.Header, ipAddr string, userAgent string, opts ...Cl
 	})
 	rc.Reasons[0] = "user agent is not a browser and matches no known agent, crawler or client"
 	return rc
+}
+
+// AmClassifyInjector injects the classification for the request into the request variables.
+func AmClassifyInjector(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		classif := AmClassify(c.Request().Header, c.RealIP(), "")
+		c.Set("classif", classif)
+		return next(c)
+	}
 }

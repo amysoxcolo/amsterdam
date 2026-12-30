@@ -27,6 +27,7 @@ import (
 	"syscall"
 	"time"
 
+	"git.erbosoft.com/amy/amsterdam/agentclass"
 	"git.erbosoft.com/amy/amsterdam/config"
 	"git.erbosoft.com/amy/amsterdam/database"
 	"git.erbosoft.com/amy/amsterdam/email"
@@ -78,7 +79,8 @@ func setupEcho() *echo.Echo {
 	rateLimiter := AmSetupRateLimiter()
 
 	// This is the set of all middleware functions used by the UI, as opposed to other things.
-	uiset := []echo.MiddlewareFunc{ui.AmSessionStoreInjector, ui.AmContextCreator, rateLimiter, ui.AmIPBanTest, ui.AmCookieLoginTest}
+	uiset := []echo.MiddlewareFunc{agentclass.AmClassifyInjector, ui.AmRobotFilter, ui.AmSessionStoreInjector, ui.AmContextCreator,
+		rateLimiter, ui.AmIPBanTest, ui.AmCookieLoginTest}
 
 	e.RouteNotFound("/*", ui.AmWrap(AmNotFoundHandler), uiset...)
 	fs, err := config.AmOpenExternalContentPath()
@@ -86,17 +88,17 @@ func setupEcho() *echo.Echo {
 		panic(err)
 	}
 	if fs != nil {
-		e.StaticFS("/ext", fs)
+		e.StaticFS("/ext", fs, agentclass.AmClassifyInjector, ui.AmRobotFilter)
 		e.GET("/fext/*", ui.AmWrap(ui.AmStaticFramePage(fs, "/fext/")), uiset...)
 	}
 	e.Match(GetAndPost, "/TODO/*", ui.AmWrap(NotImplPage), uiset...)
 	e.GET("/robots.txt", ui.AmRobotsTxt)
-	e.GET("/img/*", ui.AmServeImage)
-	e.GET("/images/*", ui.AmServeImage)
+	e.GET("/img/*", ui.AmServeImage, agentclass.AmClassifyInjector, ui.AmRobotFilter)
+	e.GET("/images/*", ui.AmServeImage, agentclass.AmClassifyInjector, ui.AmRobotFilter)
 	if config.GlobalConfig.Rendering.VeniceCompatibleImageURLs {
-		e.GET("/venice/imagedata/:id", ui.AmServeVeniceCompatibleImage)
+		e.GET("/venice/imagedata/:id", ui.AmServeVeniceCompatibleImage, agentclass.AmClassifyInjector, ui.AmRobotFilter)
 	}
-	e.GET("/static/*", ui.AmStaticFileHandler())
+	e.GET("/static/*", ui.AmStaticFileHandler(), agentclass.AmClassifyInjector, ui.AmRobotFilter)
 	e.GET("/go/:postlink", ui.AmWrap(JumpToShortcut), uiset...)
 
 	e.GET("/", ui.AmWrap(TopPage), uiset...)
