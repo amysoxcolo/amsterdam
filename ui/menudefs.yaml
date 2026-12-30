@@ -47,6 +47,9 @@ menudefs:
         link: "/TODO/sysadmin/user_bans"
         disabled: true
         permission: "Global.SysAdminAccess"
+      - text: "View/Edit Robot Blocking"
+        link: "/sysadmin/robots"
+        permission: "Global.SysAdminAccess"
       - text: "User Account Management"
         link: "/sysadmin/users"
         permission: "Global.SysAdminAccess"

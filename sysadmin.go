@@ -868,3 +868,81 @@ func SysStats(ctxt ui.AmContext) (string, any) {
 	ctxt.SetFrameTitle("System Statistics")
 	return "framed", "sysstat.jet"
 }
+
+func RobotBlockForm(ctxt ui.AmContext) (string, any) {
+	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
+		return "error", ENOACCESS
+	}
+
+	g, err := database.AmGlobals(ctxt.Ctx())
+	if err != nil {
+		return "error", err
+	}
+	rb, err := g.RobotBlock(ctxt.Ctx())
+	if err != nil {
+		return "error", err
+	}
+
+	ctxt.VarMap().Set("blockCodingAgent", rb.Get(database.RobotBlockCodingAgents))
+	ctxt.VarMap().Set("blockAIAssistant", rb.Get(database.RobotBlockAIAssistants))
+	ctxt.VarMap().Set("blockAIAgent", rb.Get(database.RobotBlockAIAgents))
+	ctxt.VarMap().Set("blockAITrainingCrawler", rb.Get(database.RobotBlockAITrainingCrawlers))
+	ctxt.VarMap().Set("blockAISearchCrawler", rb.Get(database.RobotBlockAISearchCrawlers))
+	ctxt.VarMap().Set("blockAIIngestCrawler", rb.Get(database.RobotBlockAIIngestCrawlers))
+	ctxt.VarMap().Set("blockSearchCrawler", rb.Get(database.RobotBlockSearchCrawlers))
+	ctxt.VarMap().Set("blockSEOBot", rb.Get(database.RobotBlockSEOBots))
+
+	ctxt.VarMap().Set("filterCodingAgent", rb.Get(database.RobotFilterCodingAgents))
+	ctxt.VarMap().Set("filterAIAssistant", rb.Get(database.RobotFilterAIAssistants))
+	ctxt.VarMap().Set("filterAIAgent", rb.Get(database.RobotFilterAIAgents))
+	ctxt.VarMap().Set("filterAITrainingCrawler", rb.Get(database.RobotFilterAITrainingCrawlers))
+	ctxt.VarMap().Set("filterAISearchCrawler", rb.Get(database.RobotFilterAISearchCrawlers))
+	ctxt.VarMap().Set("filterAIIngestCrawler", rb.Get(database.RobotFilterAIIngestCrawlers))
+	ctxt.VarMap().Set("filterSearchCrawler", rb.Get(database.RobotFilterSearchCrawlers))
+	ctxt.VarMap().Set("filterSEOBot", rb.Get(database.RobotFilterSEOBots))
+
+	return "framed", "robotblock.jet"
+}
+
+func RobotBlockSave(ctxt ui.AmContext) (string, any) {
+	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
+		return "error", ENOACCESS
+	}
+
+	if ctxt.FormFieldIsSet("cancel") {
+		return "redirect", "/sysadmin"
+	}
+	if !ctxt.FormFieldIsSet("update") {
+		return "error", EBUTTON
+	}
+
+	g, err := database.AmGlobals(ctxt.Ctx())
+	if err != nil {
+		return "error", err
+	}
+
+	rb := util.NewOptionSet()
+	rb.Set(database.RobotBlockCodingAgents, len(ctxt.FormField("b_codingagent")) > 0)
+	rb.Set(database.RobotBlockAIAssistants, len(ctxt.FormField("b_aiassistant")) > 0)
+	rb.Set(database.RobotBlockAIAgents, len(ctxt.FormField("b_aiagent")) > 0)
+	rb.Set(database.RobotBlockAITrainingCrawlers, len(ctxt.FormField("b_aitrainingcrawler")) > 0)
+	rb.Set(database.RobotBlockAISearchCrawlers, len(ctxt.FormField("b_aisearchcrawler")) > 0)
+	rb.Set(database.RobotBlockAIIngestCrawlers, len(ctxt.FormField("b_aiingestcrawler")) > 0)
+	rb.Set(database.RobotBlockSearchCrawlers, len(ctxt.FormField("b_searchcrawler")) > 0)
+	rb.Set(database.RobotBlockSEOBots, len(ctxt.FormField("b_seobot")) > 0)
+
+	rb.Set(database.RobotFilterCodingAgents, len(ctxt.FormField("f_codingagent")) > 0)
+	rb.Set(database.RobotFilterAIAssistants, len(ctxt.FormField("f_aiassistant")) > 0)
+	rb.Set(database.RobotFilterAIAgents, len(ctxt.FormField("f_aiagent")) > 0)
+	rb.Set(database.RobotFilterAITrainingCrawlers, len(ctxt.FormField("f_aitrainingcrawler")) > 0)
+	rb.Set(database.RobotFilterAISearchCrawlers, len(ctxt.FormField("f_aisearchcrawler")) > 0)
+	rb.Set(database.RobotFilterAIIngestCrawlers, len(ctxt.FormField("f_aiingestcrawler")) > 0)
+	rb.Set(database.RobotFilterSearchCrawlers, len(ctxt.FormField("f_searchcrawler")) > 0)
+	rb.Set(database.RobotFilterSEOBots, len(ctxt.FormField("f_seobot")) > 0)
+
+	err = g.SaveRobotBlock(ctxt.Ctx(), rb)
+	if err != nil {
+		return "error", err
+	}
+	return "redirect", "/sysadmin"
+}

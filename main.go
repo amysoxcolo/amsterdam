@@ -142,6 +142,8 @@ func setupEcho() *echo.Echo {
 	sysGroup.Match(GetAndPost, "/audit", ui.AmWrap(SystemAudit))
 	sysGroup.Match(GetAndPost, "/import", ui.AmWrap(UserImport))
 	sysGroup.GET("/sysstat", ui.AmWrap(SysStats))
+	sysGroup.GET("/robots", ui.AmWrap(RobotBlockForm))
+	sysGroup.POST("/robots", ui.AmWrap(RobotBlockSave))
 
 	// community group
 	uiset2 := make([]echo.MiddlewareFunc, len(uiset), len(uiset)+1)
