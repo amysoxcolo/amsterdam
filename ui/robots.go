@@ -50,53 +50,53 @@ var robotsTxtInit = sync.OnceFunc(func() {
 })
 
 // generateRobotsTxt generates the data for the robots.txt file.
-func generateRobotsTxt(robotBlocks *util.OptionSet) error {
+func generateRobotsTxt(robotBlocks *util.OptionSet) ([]byte, error) {
 	robotsTxtMutex.Lock()
 	defer robotsTxtMutex.Unlock()
 	if robotsTxtReady {
-		return nil
+		return robotsTxtData, nil
 	}
 	robotsTxtInit()
 	buf := new(bytes.Buffer)
 	var err error = nil
 	if robotBlocks.Get(database.RobotBlockCodingAgents) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.CodingAgents); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockAIAssistants) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.AIAssistants); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockAIAgents) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.AIAgents); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockAITrainingCrawlers) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.AITrainingCrawlers); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockAISearchCrawlers) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.AISearchCrawlers); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockAIIngestCrawlers) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.AIIngestCrawlers); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockSearchCrawlers) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.SearchCrawlers); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if robotBlocks.Get(database.RobotBlockSEOBots) {
 		if err = agentclass.AmWriteRobotsDisallowSection(buf, agentclass.RobotsData.SEOBots); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	err = agentclass.AmWriteRobotsEpilogue(buf)
@@ -104,7 +104,7 @@ func generateRobotsTxt(robotBlocks *util.OptionSet) error {
 		robotsTxtData = buf.Bytes()
 		robotsTxtReady = true
 	}
-	return err
+	return robotsTxtData, err
 }
 
 // AmRobotsTxt serves the robots.txt file.
@@ -117,11 +117,11 @@ func AmRobotsTxt(c *echo.Context) error {
 	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
-	err = generateRobotsTxt(robotBlocks)
+	b, err := generateRobotsTxt(robotBlocks)
 	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
-	return c.Blob(http.StatusOK, "text/plain; charset=UTF-8", robotsTxtData)
+	return c.Blob(http.StatusOK, "text/plain; charset=UTF-8", b)
 }
 
 // loadRobotFlags loads the robot filter flags.
