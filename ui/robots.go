@@ -40,6 +40,15 @@ var robotsTxtReady bool = false
 // robotsTxtMutex is the mutex used to sync robot.txt generation.
 var robotsTxtMutex sync.Mutex
 
+// robotsTxtInit is the initializer that registers a property listener.
+var robotsTxtInit = sync.OnceFunc(func() {
+	database.AmRegisterGlobalPropNotify(database.GlobalRobotBlockFlags, func(int32) {
+		robotsTxtMutex.Lock()
+		robotsTxtReady = false
+		robotsTxtMutex.Unlock()
+	})
+})
+
 // generateRobotsTxt generates the data for the robots.txt file.
 func generateRobotsTxt(robotBlocks *util.OptionSet) error {
 	robotsTxtMutex.Lock()
@@ -47,13 +56,7 @@ func generateRobotsTxt(robotBlocks *util.OptionSet) error {
 	if robotsTxtReady {
 		return nil
 	}
-	sync.OnceFunc(func() {
-		database.AmRegisterGlobalPropNotify(database.GlobalRobotBlockFlags, func(int32) {
-			robotsTxtMutex.Lock()
-			robotsTxtReady = false
-			robotsTxtMutex.Unlock()
-		})
-	})()
+	robotsTxtInit()
 	buf := new(bytes.Buffer)
 	var err error = nil
 	if robotBlocks.Get(database.RobotBlockCodingAgents) {
@@ -136,15 +139,18 @@ var rf_flags *util.OptionSet = nil
 // rf_flagMutex is the mutex protecting rf_flags.
 var rf_flagMutex sync.Mutex
 
+// rf_init is the function that registers a property listener.
+var rf_init = sync.OnceFunc(func() {
+	database.AmRegisterGlobalPropNotify(database.GlobalRobotBlockFlags, func(int32) {
+		rf_flagMutex.Lock()
+		rf_flags = nil
+		rf_flagMutex.Unlock()
+	})
+})
+
 // AmRobotFilter is middleware that filters out robots as specified in the configuration.
 func AmRobotFilter(next echo.HandlerFunc) echo.HandlerFunc {
-	sync.OnceFunc(func() {
-		database.AmRegisterGlobalPropNotify(database.GlobalRobotBlockFlags, func(int32) {
-			rf_flagMutex.Lock()
-			rf_flags = nil
-			rf_flagMutex.Unlock()
-		})
-	})()
+	rf_init()
 
 	return func(c *echo.Context) error {
 		// Get our cached flags.
