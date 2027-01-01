@@ -9,8 +9,8 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-// Package main contains the high-level Amsterdam logic.
-package main
+// Package conference contains the Amsterdam conferencing service logic.
+package conference
 
 import (
 	"context"

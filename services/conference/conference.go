@@ -9,8 +9,8 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-// Package main contains the high-level Amsterdam logic.
-package main
+// Package conference contains the Amsterdam conferencing service logic.
+package conference
 
 import (
 	"context"
@@ -356,8 +356,8 @@ func breakRange(topic *database.Topic, into []int32, param string, sep string) e
 	return nil
 }
 
-// templateExtractUserName extracts the user name from the post.
-func templateExtractUserName(args jet.Arguments) reflect.Value {
+// TemplateExtractUserName extracts the user name from the post.
+func TemplateExtractUserName(args jet.Arguments) reflect.Value {
 	post := args.Get(0).Convert(reflect.TypeFor[*database.PostHeader]()).Interface().(*database.PostHeader)
 	ctxt := args.Get(1).Convert(reflect.TypeFor[ui.AmContext]()).Interface().(ui.AmContext)
 	user, err := database.AmGetUser(ctxt.Ctx(), post.CreatorUid)
@@ -367,8 +367,8 @@ func templateExtractUserName(args jet.Arguments) reflect.Value {
 	return reflect.ValueOf(user.Username)
 }
 
-// templatePostText gets the text of a post.
-func templatePostText(args jet.Arguments) reflect.Value {
+// TemplatePostText gets the text of a post.
+func TemplatePostText(args jet.Arguments) reflect.Value {
 	post := args.Get(0).Convert(reflect.TypeFor[*database.PostHeader]()).Interface().(*database.PostHeader)
 	ctxt := args.Get(1).Convert(reflect.TypeFor[ui.AmContext]()).Interface().(ui.AmContext)
 	rc, err := post.Text(ctxt.Ctx())
@@ -659,8 +659,8 @@ func ReadPosts(ctxt ui.AmContext) (string, any) {
 	ctxt.VarMap().Set("pageSize", ctxt.Globals().PostsPerPage)
 	ctxt.VarMap().SetFunc("post_getOverrideLine", templateOverrideLine)
 	ctxt.VarMap().SetFunc("post_getOverrideLink", templateOverrideLink)
-	ctxt.VarMap().SetFunc("post_getText", templatePostText)
-	ctxt.VarMap().SetFunc("post_getUserName", templateExtractUserName)
+	ctxt.VarMap().SetFunc("post_getText", TemplatePostText)
+	ctxt.VarMap().SetFunc("post_getUserName", TemplateExtractUserName)
 	ctxt.VarMap().SetFunc("post_getAttachmentInfo", templateAttachmentInfo)
 	ctxt.VarMap().SetFunc("post_isBozo", templateBozo)
 	ctxt.VarMap().SetFunc("post_profileImage", templateProfileImage)
@@ -792,8 +792,8 @@ func PostInTopic(ctxt ui.AmContext) (string, any) {
 
 		ctxt.VarMap().SetFunc("post_getOverrideLine", templateOverrideLine)
 		ctxt.VarMap().SetFunc("post_getOverrideLink", templateOverrideLink)
-		ctxt.VarMap().SetFunc("post_getText", templatePostText)
-		ctxt.VarMap().SetFunc("post_getUserName", templateExtractUserName)
+		ctxt.VarMap().SetFunc("post_getText", TemplatePostText)
+		ctxt.VarMap().SetFunc("post_getUserName", TemplateExtractUserName)
 		ctxt.VarMap().SetFunc("post_getAttachmentInfo", templateAttachmentInfo)
 		ctxt.VarMap().SetFunc("post_isBozo", templateBozo)
 		ctxt.VarMap().Set("post_max", topic.TopMessage)

@@ -22,6 +22,7 @@ import (
 
 	"git.erbosoft.com/amy/amsterdam/config"
 	"git.erbosoft.com/amy/amsterdam/database"
+	conf "git.erbosoft.com/amy/amsterdam/services/conference"
 	"git.erbosoft.com/amy/amsterdam/ui"
 	"github.com/CloudyKit/jet/v6"
 	"github.com/labstack/echo/v5"
@@ -208,8 +209,8 @@ func TopPage(ctxt ui.AmContext) (string, any) {
 
 	ctxt.VarMap().Set("posts", hdrs)
 	ctxt.VarMap().Set("comms", comms)
-	ctxt.VarMap().SetFunc("post_getText", templatePostText)
-	ctxt.VarMap().SetFunc("post_getUserName", templateExtractUserName)
+	ctxt.VarMap().SetFunc("post_getText", conf.TemplatePostText)
+	ctxt.VarMap().SetFunc("post_getUserName", conf.TemplateExtractUserName)
 	ctxt.VarMap().SetFunc("post_topic", templateGetTopic)
 	ctxt.VarMap().SetFunc("post_topicLink", templateTopicLink)
 
