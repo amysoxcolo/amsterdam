@@ -81,7 +81,7 @@ func AttachmentUpload(ctxt ui.AmContext) (string, any) {
 		ctxt.SetFrameTitle("Upload Attachment")
 		return "framed", "attachment_upload.jet"
 	}
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 /* AttachmentSend sends the data of an attachment to the browser.
@@ -133,7 +133,7 @@ func AttachmentSend(ctxt ui.AmContext) (string, any) {
 	}
 
 	// Record a "hit" on this attachment in the background.
-	ampool.Submit(func(ctx context.Context) {
+	ctxt.Background().Submit(func(ctx context.Context) {
 		hdr.HitAttachment(ctx)
 	})
 
@@ -267,7 +267,7 @@ func FreezeTopic(ctxt ui.AmContext) (string, any) {
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
 	if !conf.TestPermission("Conference.Hide", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	err := topic.SetFrozen(ctxt.Ctx(), !topic.Frozen, ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP())
 	if err != nil {
@@ -288,7 +288,7 @@ func ArchiveTopic(ctxt ui.AmContext) (string, any) {
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
 	if !conf.TestPermission("Conference.Hide", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	err := topic.SetArchived(ctxt.Ctx(), !topic.Archived, ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP())
 	if err != nil {
@@ -309,7 +309,7 @@ func StickTopic(ctxt ui.AmContext) (string, any) {
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
 	if !conf.TestPermission("Conference.Hide", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	err := topic.SetSticky(ctxt.Ctx(), !topic.Sticky, ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP())
 	if err != nil {
@@ -327,13 +327,13 @@ func StickTopic(ctxt ui.AmContext) (string, any) {
  */
 func DeleteTopic(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
 	if !conf.TestPermission("Conference.Nuke", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the delete
@@ -342,7 +342,7 @@ func DeleteTopic(ctxt ui.AmContext) (string, any) {
 		return "error", err
 	}
 	if mbox.Validate(ctxt, "yes") {
-		err := topic.Delete(ctxt.Ctx(), ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP(), ampool)
+		err := topic.Delete(ctxt.Ctx(), ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP(), ctxt.Background())
 		if err != nil {
 			return "error", err
 		}
@@ -366,7 +366,7 @@ func DeleteTopic(ctxt ui.AmContext) (string, any) {
  */
 func HideMessage(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
@@ -382,7 +382,7 @@ func HideMessage(ctxt ui.AmContext) (string, any) {
 		return "error", EPOSTREF
 	}
 	if (hdrs[0].CreatorUid != ctxt.CurrentUserId()) && !conf.TestPermission("Conference.Hide", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	err = hdrs[0].SetHidden(ctxt.Ctx(), ctxt.CurrentUser(), !(hdrs[0].Hidden), ctxt.CurrentCommunity(), ctxt.RemoteIP())
 	if err != nil {
@@ -400,7 +400,7 @@ func HideMessage(ctxt ui.AmContext) (string, any) {
  */
 func ScribbleMessage(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
@@ -416,7 +416,7 @@ func ScribbleMessage(ctxt ui.AmContext) (string, any) {
 		return "error", EPOSTREF
 	}
 	if (hdrs[0].CreatorUid != ctxt.CurrentUserId()) && !conf.TestPermission("Conference.Nuke", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	err = hdrs[0].Scribble(ctxt.Ctx(), ctxt.CurrentUser(), ctxt.CurrentCommunity(), ctxt.RemoteIP())
 	if err != nil {
@@ -434,7 +434,7 @@ func ScribbleMessage(ctxt ui.AmContext) (string, any) {
  */
 func NukeMessage(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
@@ -450,7 +450,7 @@ func NukeMessage(ctxt ui.AmContext) (string, any) {
 		return "error", EPOSTREF
 	}
 	if !conf.TestPermission("Conference.Nuke", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the nuke!
@@ -492,7 +492,7 @@ func NukeMessage(ctxt ui.AmContext) (string, any) {
  */
 func PruneMessageAttachment(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
@@ -508,7 +508,7 @@ func PruneMessageAttachment(ctxt ui.AmContext) (string, any) {
 		return "error", EPOSTREF
 	}
 	if !conf.TestPermission("Conference.Nuke", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the prune!
@@ -550,7 +550,7 @@ func PruneMessageAttachment(ctxt ui.AmContext) (string, any) {
  */
 func MoveMessageForm(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
@@ -566,7 +566,7 @@ func MoveMessageForm(ctxt ui.AmContext) (string, any) {
 		return "error", EPOSTREF
 	}
 	if !conf.TestPermission("Conference.Nuke", myLevel) || !conf.TestPermission("Conference.Post", myLevel) || topic.TopMessage == 0 {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	creator, err := hdrs[0].Creator(ctxt.Ctx())
@@ -605,7 +605,7 @@ func MoveMessageForm(ctxt ui.AmContext) (string, any) {
  */
 func PublishMessage(ctxt ui.AmContext) (string, any) {
 	if !ctxt.TestPermission("Global.PublishFP") {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	comm := ctxt.CurrentCommunity()
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
@@ -635,7 +635,7 @@ func PublishMessage(ctxt ui.AmContext) (string, any) {
  */
 func MoveMessage(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	comm := ctxt.CurrentCommunity()
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
@@ -655,7 +655,7 @@ func MoveMessage(ctxt ui.AmContext) (string, any) {
 		return "redirect", fmt.Sprintf("%s/r/%d?r=%d&ac=1", ctxt.GetScratch("ConferenceLink"), topic.Number, hdrs[0].Num)
 	}
 	if !conf.TestPermission("Conference.Nuke", myLevel) || !conf.TestPermission("Conference.Post", myLevel) || topic.TopMessage == 0 {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	targetId, err := ctxt.FormFieldInt("target")
 	if err != nil {
@@ -683,7 +683,7 @@ func MoveMessage(ctxt ui.AmContext) (string, any) {
 		ipaddr := ctxt.RemoteIP()
 		poster := ctxt.CurrentUser() // N.B.: only used for E-mail headers
 		hdr := hdrs[0]
-		ampool.Submit(func(ctx context.Context) {
+		ctxt.Background().Submit(func(ctx context.Context) {
 			var postText string
 			postText, err = hdr.Text(ctx)
 			if err == nil {
@@ -746,7 +746,7 @@ func TopicManage(ctxt ui.AmContext) (string, any) {
  */
 func TopicSetSubscribe(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	topic := ctxt.GetScratch("currentTopic").(*database.Topic)
 	flag, err := topic.IsSubscribed(ctxt.Ctx(), ctxt.CurrentUser())

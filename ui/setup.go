@@ -12,7 +12,31 @@
 // Package ui holds the support for the Amsterdam user interface, wrapping Echo and Jet templates.
 package ui
 
-import "slices"
+import (
+	"errors"
+	"net/http"
+	"slices"
+
+	"github.com/labstack/echo/v5"
+)
+
+// EBUTTON is the standard error for an unknown button.
+var EBUTTON error = errors.New("invalid or unknown button pressed")
+
+// EINVAL is the standard error for an invalid parameter.
+var EINVAL error = errors.New("invalid parameter to operation")
+
+// ELOGIN is the standard error for not being logged in
+var ELOGIN error = errors.New("you are not logged in")
+
+// ENOPERM is the standard "not permitted" error message.
+var ENOPERM *echo.HTTPError = echo.NewHTTPError(http.StatusForbidden, "you are not permitted to perform this operation")
+
+// ENOACCESS is the standard "no access" error message.
+var ENOACCESS *echo.HTTPError = echo.NewHTTPError(http.StatusForbidden, "you are not permitted to access this page")
+
+// EPARAM is an error for no parameters being specified.
+var EPARAM error = errors.New("no parameters specified")
 
 // SetupUILayer sets up the UI layer, and returns a function to close it down again.
 func SetupUILayer() func() {

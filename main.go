@@ -32,6 +32,7 @@ import (
 	"git.erbosoft.com/amy/amsterdam/database"
 	"git.erbosoft.com/amy/amsterdam/email"
 	"git.erbosoft.com/amy/amsterdam/htmlcheck"
+	conf "git.erbosoft.com/amy/amsterdam/services/conference"
 	"git.erbosoft.com/amy/amsterdam/ui"
 	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/labstack/echo/v5"
@@ -180,10 +181,10 @@ func setupEcho() *echo.Echo {
 	adminGroup.GET("/delete", ui.AmWrap(DeleteCommunity))
 
 	// conference group
-	commGroup.GET("/create_conf", ui.AmWrap(CreateConferenceForm))
-	commGroup.POST("/create_conf", ui.AmWrap(CreateConference))
-	commGroup.GET("/manage_conf", ui.AmWrap(ManageConferenceList), ui.AmValidateConference)
-	commGroup.GET("/manage_conf/del/:confid", ui.AmWrap(ManageDeleteConference), ui.AmValidateConference, ui.AmSetConference)
+	commGroup.GET("/create_conf", ui.AmWrap(conf.CreateConferenceForm))
+	commGroup.POST("/create_conf", ui.AmWrap(conf.CreateConference))
+	commGroup.GET("/manage_conf", ui.AmWrap(conf.ManageConferenceList), ui.AmValidateConference)
+	commGroup.GET("/manage_conf/del/:confid", ui.AmWrap(conf.ManageDeleteConference), ui.AmValidateConference, ui.AmSetConference)
 	commGroup.GET("/conf", ui.AmWrap(Conferences), ui.AmValidateConference)
 
 	confGroup := commGroup.Group("/conf/:confid", ui.AmValidateConference, ui.AmSetConference)
@@ -195,20 +196,20 @@ func setupEcho() *echo.Echo {
 	confGroup.GET("/manage", ui.AmWrap(ConfManage))
 	confGroup.POST("/pseud", ui.AmWrap(SetPseud))
 	confGroup.GET("/fixseen", ui.AmWrap(ConfFixseen))
-	confGroup.GET("/edit", ui.AmWrap(EditConferenceForm))
-	confGroup.POST("/edit", ui.AmWrap(EditConference))
-	confGroup.GET("/aliases", ui.AmWrap(ConferenceAliasForm))
-	confGroup.POST("/aliases", ui.AmWrap(ConferenceAliasAdd))
-	confGroup.Match(GetAndPost, "/members", ui.AmWrap(ConferenceMembers))
-	confGroup.GET("/custom", ui.AmWrap(ConfCustomForm))
-	confGroup.POST("/custom", ui.AmWrap(ConfCustom))
-	confGroup.GET("/activity", ui.AmWrap(ConfReports))
-	confGroup.GET("/email", ui.AmWrap(ConferenceEmailForm))
-	confGroup.POST("/email", ui.AmWrap(ConferenceEmail))
-	confGroup.GET("/export", ui.AmWrap(ConferenceExportForm))
-	confGroup.POST("/export", ui.AmWrap(ConferenceExport))
-	confGroup.Match(GetAndPost, "/import", ui.AmWrap(ConferenceImport))
-	confGroup.GET("/delete", ui.AmWrap(DeleteConference))
+	confGroup.GET("/edit", ui.AmWrap(conf.EditConferenceForm))
+	confGroup.POST("/edit", ui.AmWrap(conf.EditConference))
+	confGroup.GET("/aliases", ui.AmWrap(conf.ConferenceAliasForm))
+	confGroup.POST("/aliases", ui.AmWrap(conf.ConferenceAliasAdd))
+	confGroup.Match(GetAndPost, "/members", ui.AmWrap(conf.ConferenceMembers))
+	confGroup.GET("/custom", ui.AmWrap(conf.ConfCustomForm))
+	confGroup.POST("/custom", ui.AmWrap(conf.ConfCustom))
+	confGroup.GET("/activity", ui.AmWrap(conf.ConfReports))
+	confGroup.GET("/email", ui.AmWrap(conf.ConferenceEmailForm))
+	confGroup.POST("/email", ui.AmWrap(conf.ConferenceEmail))
+	confGroup.GET("/export", ui.AmWrap(conf.ConferenceExportForm))
+	confGroup.POST("/export", ui.AmWrap(conf.ConferenceExport))
+	confGroup.Match(GetAndPost, "/import", ui.AmWrap(conf.ConferenceImport))
+	confGroup.GET("/delete", ui.AmWrap(conf.DeleteConference))
 	confGroup.GET("/hotlist", ui.AmWrap(AddToHotlist))
 	confGroup.GET("/invite", ui.AmWrap(InviteToConference))
 	confGroup.GET("/r/:topic", ui.AmWrap(ReadPosts), ui.AmSetTopic)
@@ -236,9 +237,6 @@ func setupEcho() *echo.Echo {
 
 	return e
 }
-
-// ampool is the worker pool for one-shot background tasks.
-var ampool *util.WorkerPool
 
 // SystemStartTime records the time the system was started.
 var SystemStartTime time.Time
@@ -268,15 +266,10 @@ func main() {
 	// Set up to trap SIGINT/SIGTERM and shut down gracefully
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	ctx = context.WithValue(ctx, CONTEXTVAL_NAME, "main")
+	ctx = context.WithValue(ctx, util.CONTEXTVAL_NAME, "main")
 
-	// Set up ampool.
-	ampool = util.AmNewPool(context.WithValue(ctx, CONTEXTVAL_NAME, "ampool"), config.GlobalConfig.Tuning.WorkerTasks,
-		config.GlobalConfig.Tuning.Queues.WorkerTasks)
-	go func() {
-		<-ctx.Done()
-		ampool.Shutdown()
-	}()
+	// Set up the background pool.
+	ui.AmStartBackground(ctx)
 
 	// Set up Echo.
 	e := setupEcho()

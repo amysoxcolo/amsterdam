@@ -27,6 +27,7 @@ import (
 	"uuid"
 
 	"git.erbosoft.com/amy/amsterdam/config"
+	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/dustin/go-humanize"
 	"github.com/labstack/echo/v5"
 	log "github.com/sirupsen/logrus"
@@ -37,15 +38,6 @@ const DEFAULT_MAXLOG = 16 * 1024 * 1024
 
 // LOG_ROTATE_INTERVAL is the interval, in seconds, at which we try to rotate the logfile.
 const LOG_ROTATE_INTERVAL = 10
-
-// ContextValKey is the type Amsterdam uses for context keys.
-type ContextValKey struct{}
-
-// CONTEXTVAL_NAME is the context key used to store the context name.
-var CONTEXTVAL_NAME = ContextValKey{}
-
-// CONTEXTVAL_REQUESTID is the context key used to store the request id
-var CONTEXTVAL_REQUESTID = ContextValKey{}
 
 /*----------------------------------------------------------------------------
  * slog handler that outputs to Logrus
@@ -121,8 +113,8 @@ func AmLoggingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
 
 		// Set up the request ID and the context.
 		requestId := uuid.New()
-		ctx := context.WithValue(req.Context(), CONTEXTVAL_REQUESTID, requestId)
-		ctx = context.WithValue(ctx, CONTEXTVAL_NAME, fmt.Sprintf("rq:%s", requestId.String()))
+		ctx := context.WithValue(req.Context(), util.CONTEXTVAL_REQUESTID, requestId)
+		ctx = context.WithValue(ctx, util.CONTEXTVAL_NAME, fmt.Sprintf("rq:%s", requestId.String()))
 		req = req.WithContext(ctx)
 		c.SetRequest(req)
 		defer c.SetRequest(orgReq)

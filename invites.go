@@ -37,7 +37,7 @@ const (
  */
 func InviteToCommunity(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	comm := ctxt.CurrentCommunity()
 
@@ -58,7 +58,7 @@ func InviteToCommunity(ctxt ui.AmContext) (string, any) {
  */
 func InviteToConference(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	comm := ctxt.CurrentCommunity()
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
@@ -81,7 +81,7 @@ func InviteToConference(ctxt ui.AmContext) (string, any) {
  */
 func InviteToTopic(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 	comm := ctxt.CurrentCommunity()
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
@@ -109,7 +109,7 @@ func InviteSend(ctxt ui.AmContext) (string, any) {
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", backlink
 	} else if !ctxt.FormFieldIsSet("send") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 	var comm *database.Community
 	if ctxt.FormFieldIsSet("cid") {
@@ -121,7 +121,7 @@ func InviteSend(ctxt ui.AmContext) (string, any) {
 			return "error", err
 		}
 	} else {
-		return "error", EPARAM
+		return "error", ui.EPARAM
 	}
 	mode := INVMODE_COMMUNITY
 	var conf *database.Conference = nil

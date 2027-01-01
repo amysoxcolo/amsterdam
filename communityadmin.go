@@ -26,6 +26,7 @@ import (
 	"git.erbosoft.com/amy/amsterdam/database"
 	"git.erbosoft.com/amy/amsterdam/email"
 	"git.erbosoft.com/amy/amsterdam/exports"
+	svc "git.erbosoft.com/amy/amsterdam/services"
 	"git.erbosoft.com/amy/amsterdam/ui"
 	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/labstack/echo/v5"
@@ -42,7 +43,7 @@ import (
 func ExportCommunityMembers(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.ShowAdmin", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	// use a dedicated goroutine to generate the streamed XML and send it into one end of a pipe
@@ -77,7 +78,7 @@ func ExportCommunityMembers(ctxt ui.AmContext) (string, any) {
 func CommunityAdminMenu(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.ShowAdmin", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	menu := ui.AmMenu("communityadmin")
 	defs := make(map[string]bool)
@@ -124,7 +125,7 @@ func communityLogoURL(ci *database.ContactInfo) string {
 func CommunityProfileForm(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity() // set by middleware
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	var ci *database.ContactInfo
 	ci, err := comm.ContactInfo(ctxt.Ctx())
@@ -200,7 +201,7 @@ func validateJoinKey(dlg *ui.Dialog) error {
 func EditCommunityProfile(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity() // set by middleware
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	dlg, err := ui.AmLoadDialog("commprofile")
 	if err == nil {
@@ -293,7 +294,7 @@ func EditCommunityProfile(ctxt ui.AmContext) (string, any) {
 func CommunityLogoForm(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity() // set by middleware
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	ci, err := comm.ContactInfo(ctxt.Ctx())
 	if err == nil {
@@ -317,7 +318,7 @@ func CommunityLogoForm(ctxt ui.AmContext) (string, any) {
 func EditCommunityLogo(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity() // set by middleware
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	ci, err := comm.ContactInfo(ctxt.Ctx())
 	if err != nil {
@@ -370,7 +371,7 @@ func EditCommunityLogo(ctxt ui.AmContext) (string, any) {
 			}
 			defer func() {
 				if happy {
-					ampool.Submit(func(context.Context) {
+					ctxt.Background().Submit(func(context.Context) {
 						err := database.AmDeleteImage(ctxt.Ctx(), int32(id))
 						if err != nil {
 							log.Errorf("unable to delete image ID %d: %v", id, err)
@@ -387,7 +388,7 @@ func EditCommunityLogo(ctxt ui.AmContext) (string, any) {
 		happy = true
 		return "redirect", "/comm/" + comm.Alias + "/admin/profile"
 	}
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 /* CommunityAudit handles displaying the community audit records.
@@ -401,7 +402,7 @@ func EditCommunityLogo(ctxt ui.AmContext) (string, any) {
 func CommunityAudit(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Delete", ctxt.EffectiveLevel()) && !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) && !comm.TestPermission("Community.Create", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	ofs := 0
 	maxRecs := ctxt.Globals().NumAuditPage
@@ -478,7 +479,7 @@ func CommunityCategory(ctxt ui.AmContext) (string, any) {
 	}
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	if setId := ctxt.QueryParamInt("set", -1); setId >= 0 {
@@ -524,7 +525,7 @@ func CommunityCategory(ctxt ui.AmContext) (string, any) {
 func CommunityMembers(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Write", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	// Set the first batch of page variables.
@@ -620,12 +621,12 @@ func CommunityMembers(ctxt ui.AmContext) (string, any) {
 	case "comm":
 		userlist, total, err = comm.ListMembers(ctxt.Ctx(), database.ListMembersFieldNone, database.ListMembersOperNone, "", offset, int(maxPage), false)
 	case "user":
-		userlist, total, err = database.AmSearchUsers(ctxt.Ctx(), SearchUserFieldMap[field], SearchUserOperMap[oper], term, offset, int(maxPage))
+		userlist, total, err = database.AmSearchUsers(ctxt.Ctx(), svc.SearchUserFieldMap[field], svc.SearchUserOperMap[oper], term, offset, int(maxPage))
 	}
 	if err != nil {
 		return "error", err
 	}
-	mr := make([]CMData, len(userlist))
+	mr := make([]database.CMData, len(userlist))
 	for i := range userlist {
 		mr[i].User = userlist[i]
 		var mbr bool
@@ -642,7 +643,7 @@ func CommunityMembers(ctxt ui.AmContext) (string, any) {
 	// Set the last few variables and return.
 	ctxt.VarMap().Set("resultList", mr)
 	ctxt.VarMap().Set("total", total)
-	ctxt.VarMap().Set("validUids", strings.Join(util.Map(mr, func(cd CMData) string {
+	ctxt.VarMap().Set("validUids", strings.Join(util.Map(mr, func(cd database.CMData) string {
 		return fmt.Sprintf("%d", cd.User.Uid)
 	}), "|"))
 	if offset > 0 {
@@ -665,7 +666,7 @@ func CommunityMembers(ctxt ui.AmContext) (string, any) {
 func CommunityEmailForm(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.MassMail", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	ctxt.VarMap().Set("commName", comm.Name)
@@ -687,14 +688,14 @@ func CommunityEmailForm(ctxt ui.AmContext) (string, any) {
 func CommunityEmail(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.MassMail", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	// Handle button presses.
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", fmt.Sprintf("/comm/%s/admin", comm.Alias)
 	} else if !ctxt.FormFieldIsSet("send") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	recipients, err := comm.GetMemberEMailAddrs(ctxt.Ctx())
@@ -709,7 +710,7 @@ func CommunityEmail(ctxt ui.AmContext) (string, any) {
 	myUID := ctxt.CurrentUserId()
 	myIP := ctxt.RemoteIP()
 	log.Infof("CommunityEmail: About to send mass E-mail to %d recipients", len(recipients))
-	ampool.Submit(func(ctx context.Context) {
+	ctxt.Background().Submit(func(ctx context.Context) {
 		start := time.Now()
 	RunLoop:
 		for _, addr := range recipients {
@@ -744,7 +745,7 @@ func CommunityEmail(ctxt ui.AmContext) (string, any) {
 func DeleteCommunity(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Delete", ctxt.EffectiveLevel()) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the delete
@@ -753,7 +754,7 @@ func DeleteCommunity(ctxt ui.AmContext) (string, any) {
 		return "error", err
 	}
 	if mbox.Validate(ctxt, "yes") {
-		err := comm.Delete(ctxt.Ctx(), ctxt.CurrentUser(), ctxt.RemoteIP(), ampool)
+		err := comm.Delete(ctxt.Ctx(), ctxt.CurrentUser(), ctxt.RemoteIP(), ctxt.Background())
 		if err != nil {
 			return "error", err
 		}

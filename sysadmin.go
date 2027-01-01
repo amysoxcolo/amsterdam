@@ -25,6 +25,7 @@ import (
 
 	"git.erbosoft.com/amy/amsterdam/database"
 	"git.erbosoft.com/amy/amsterdam/exports"
+	svc "git.erbosoft.com/amy/amsterdam/services"
 	"git.erbosoft.com/amy/amsterdam/ui"
 	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/CloudyKit/jet/v6"
@@ -41,7 +42,7 @@ import (
  */
 func SysAdminMenu(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	menu := ui.AmMenu("sysadmin")
 	ctxt.VarMap().Set("menu", menu)
@@ -59,7 +60,7 @@ func SysAdminMenu(ctxt ui.AmContext) (string, any) {
  */
 func GlobalPropertiesForm(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	dlg, err := ui.AmLoadDialog("globalprops")
@@ -88,7 +89,7 @@ func GlobalPropertiesForm(ctxt ui.AmContext) (string, any) {
  */
 func GlobalPropertiesSet(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	dlg, err := ui.AmLoadDialog("globalprops")
@@ -100,7 +101,7 @@ func GlobalPropertiesSet(ctxt ui.AmContext) (string, any) {
 	if b == "cancel" {
 		return "redirect", "/sysadmin"
 	} else if b != "update" {
-		return dlg.RenderError(ctxt, EBUTTON.Error())
+		return dlg.RenderError(ctxt, ui.EBUTTON.Error())
 	}
 
 	gl, err := database.AmGlobals(ctxt.Ctx())
@@ -165,7 +166,7 @@ func GlobalPropertiesSet(ctxt ui.AmContext) (string, any) {
  */
 func UserManagementSearch(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	field := "name"
@@ -194,7 +195,7 @@ func UserManagementSearch(ctxt ui.AmContext) (string, any) {
 	ctxt.VarMap().Set("term", term)
 	ctxt.VarMap().Set("ofs", ofs)
 	if doSearch {
-		ulist, total, err := database.AmSearchUsers(ctxt.Ctx(), SearchUserFieldMap[field], SearchUserOperMap[oper], term, ofs, listMax)
+		ulist, total, err := database.AmSearchUsers(ctxt.Ctx(), svc.SearchUserFieldMap[field], svc.SearchUserOperMap[oper], term, ofs, listMax)
 		if err == nil {
 			resultLine := ""
 			if len(ulist) == 0 {
@@ -229,7 +230,7 @@ func UserManagementSearch(ctxt ui.AmContext) (string, any) {
  */
 func UserManagementForm(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	user, err := database.AmGetUserByName(ctxt.Ctx(), ctxt.URLParam("uname"), nil)
 	if err != nil {
@@ -299,7 +300,7 @@ func UserManagementForm(ctxt ui.AmContext) (string, any) {
  */
 func UserManagementSave(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	user, err := database.AmGetUserByName(ctxt.Ctx(), ctxt.URLParam("uname"), nil)
 	if err != nil {
@@ -401,7 +402,7 @@ func UserManagementSave(ctxt ui.AmContext) (string, any) {
 				}
 			}
 		}
-		return dlg.RenderError(ctxt, EBUTTON.Error())
+		return dlg.RenderError(ctxt, ui.EBUTTON.Error())
 	}
 	return "error", err
 }
@@ -415,7 +416,7 @@ func UserManagementSave(ctxt ui.AmContext) (string, any) {
  */
 func AdminUserPhotoForm(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	user, err := database.AmGetUserByName(ctxt.Ctx(), ctxt.URLParam("uname"), nil)
 	if err != nil {
@@ -442,7 +443,7 @@ func AdminUserPhotoForm(ctxt ui.AmContext) (string, any) {
  */
 func AdminUserPhoto(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	user, err := database.AmGetUserByName(ctxt.Ctx(), ctxt.URLParam("uname"), nil)
 	if err != nil {
@@ -497,8 +498,8 @@ func AdminUserPhoto(ctxt ui.AmContext) (string, any) {
 			}
 			defer func() {
 				if happy {
-					ampool.Submit(func(context.Context) {
-						err := database.AmDeleteImage(ctxt.Ctx(), int32(id))
+					ctxt.Background().Submit(func(ctx context.Context) {
+						err := database.AmDeleteImage(ctx, int32(id))
 						if err != nil {
 							log.Errorf("unable to delete image ID %d: %v", id, err)
 						}
@@ -514,7 +515,7 @@ func AdminUserPhoto(ctxt ui.AmContext) (string, any) {
 		happy = true
 		return "redirect", fmt.Sprintf("/sysadmin/users/%s", user.Username)
 	}
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 // templateIPtoString converts an IP address in terms of "low" and "high" 64-bit values to a string.
@@ -534,7 +535,7 @@ func templateIPtoString(a jet.Arguments) reflect.Value {
  */
 func IPBanList(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	if ctxt.HasParameter("t") {
@@ -594,7 +595,7 @@ func IPBanList(ctxt ui.AmContext) (string, any) {
  */
 func AddIPBanForm(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	dlg, err := ui.AmLoadDialog("ipban")
 	if err != nil {
@@ -615,7 +616,7 @@ func AddIPBanForm(ctxt ui.AmContext) (string, any) {
  */
 func AddIPBan(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 	dlg, err := ui.AmLoadDialog("ipban")
 	if err != nil {
@@ -626,7 +627,7 @@ func AddIPBan(ctxt ui.AmContext) (string, any) {
 	if btn == "cancel" {
 		return "redirect", "/sysadmin/ipban"
 	} else if btn != "add" {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 	err = dlg.Validate()
 	if err == nil {
@@ -708,7 +709,7 @@ func AddIPBan(ctxt ui.AmContext) (string, any) {
  */
 func SystemAudit(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	ofs := 0
@@ -784,7 +785,7 @@ func SystemAudit(ctxt ui.AmContext) (string, any) {
  */
 func UserImport(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	if ctxt.Verb() == "GET" {
@@ -795,7 +796,7 @@ func UserImport(ctxt ui.AmContext) (string, any) {
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", "/sysadmin"
 	} else if !ctxt.FormFieldIsSet("upload") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	importData, err := ctxt.FormFile("idata")
@@ -837,7 +838,7 @@ func UserImport(ctxt ui.AmContext) (string, any) {
  */
 func SysStats(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	mstat := new(runtime.MemStats)
@@ -871,7 +872,7 @@ func SysStats(ctxt ui.AmContext) (string, any) {
 
 func RobotBlockForm(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	g, err := database.AmGlobals(ctxt.Ctx())
@@ -907,14 +908,14 @@ func RobotBlockForm(ctxt ui.AmContext) (string, any) {
 
 func RobotBlockSave(ctxt ui.AmContext) (string, any) {
 	if !database.AmTestPermission("Global.SysAdminAccess", ctxt.CurrentUser().BaseLevel) {
-		return "error", ENOACCESS
+		return "error", ui.ENOACCESS
 	}
 
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", "/sysadmin"
 	}
 	if !ctxt.FormFieldIsSet("update") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	g, err := database.AmGlobals(ctxt.Ctx())

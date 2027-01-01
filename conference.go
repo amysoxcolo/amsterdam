@@ -310,7 +310,7 @@ func NewTopic(ctxt ui.AmContext) (string, any) {
 		return "framed", "attachment_upload.jet"
 	}
 
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 /* breakRange breaks up a post range into two elements.
@@ -484,7 +484,7 @@ func ReadPosts(ctxt ui.AmContext) (string, any) {
 		rst := strings.Split(ctxt.Parameter("rst"), ",")
 		if len(rst) >= 2 {
 			user := ctxt.CurrentUser()
-			ampool.Submit(func(ctx context.Context) {
+			ctxt.Background().Submit(func(ctx context.Context) {
 				topicId, e1 := strconv.ParseInt(rst[0], 10, 32)
 				lastRead, e2 := strconv.ParseInt(rst[1], 10, 32)
 				if e1 == nil && e2 == nil {
@@ -674,7 +674,7 @@ func ReadPosts(ctxt ui.AmContext) (string, any) {
 	ctxt.VarMap().Set("topicNum", topic.Number)
 	if resetLastRead {
 		user := ctxt.CurrentUser()
-		ampool.Submit(func(ctx context.Context) {
+		ctxt.Background().Submit(func(ctx context.Context) {
 			topic.SetLastRead(ctx, user, topic.TopMessage)
 		})
 	}
@@ -766,7 +766,7 @@ func PostInTopic(ctxt ui.AmContext) (string, any) {
 	} else if ctxt.FormFieldIsSet("posttopics") {
 		returnURL = ctxt.GetScratch("ConferenceLink").(string)
 	} else {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	// Check for slippage.
@@ -839,7 +839,7 @@ func PostInTopic(ctxt ui.AmContext) (string, any) {
 		alias := ctxt.GetScratch("currentAlias").(string)
 		poster := ctxt.CurrentUser()
 		ipaddr := ctxt.RemoteIP()
-		ampool.Submit(func(ctx context.Context) {
+		ctxt.Background().Submit(func(ctx context.Context) {
 			email.AmDeliverSubscription(ctx, comm, conf, alias, topic, poster, hdr, postText, subs, ipaddr)
 		})
 	}

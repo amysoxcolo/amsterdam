@@ -59,7 +59,7 @@ func EditProfileForm(ctxt ui.AmContext) (string, any) {
 	}
 	u := ctxt.CurrentUser()
 	if u.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	flags, err := u.Flags(ctxt.Ctx())
 	if err != nil {
@@ -127,7 +127,7 @@ func EditProfileForm(ctxt ui.AmContext) (string, any) {
 func EditProfile(ctxt ui.AmContext) (string, any) {
 	u := ctxt.CurrentUser()
 	if u.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	flags, err := u.Flags(ctxt.Ctx())
 	if err != nil {
@@ -260,7 +260,7 @@ func ProfilePhotoForm(ctxt ui.AmContext) (string, any) {
 	}
 	u := ctxt.CurrentUser()
 	if u.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	ci, err := u.ContactInfo(ctxt.Ctx())
 	if err == nil {
@@ -284,7 +284,7 @@ func ProfilePhotoForm(ctxt ui.AmContext) (string, any) {
 func ProfilePhoto(ctxt ui.AmContext) (string, any) {
 	u := ctxt.CurrentUser()
 	if u.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	ci, err := u.ContactInfo(ctxt.Ctx())
 	if err != nil {
@@ -345,8 +345,8 @@ func ProfilePhoto(ctxt ui.AmContext) (string, any) {
 			}
 			defer func() {
 				if happy {
-					ampool.Submit(func(context.Context) {
-						err := database.AmDeleteImage(ctxt.Ctx(), int32(id))
+					ctxt.Background().Submit(func(ctx context.Context) {
+						err := database.AmDeleteImage(ctx, int32(id))
 						if err != nil {
 							log.Errorf("unable to delete image ID %d: %v", id, err)
 						}
@@ -362,7 +362,7 @@ func ProfilePhoto(ctxt ui.AmContext) (string, any) {
 		happy = true
 		return "redirect", "/profile?tgt=" + url.QueryEscape(target)
 	}
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 /* ShowProfile displays a user's profile.
@@ -496,7 +496,7 @@ func ShowProfile(ctxt ui.AmContext) (string, any) {
 func QuickEMail(ctxt ui.AmContext) (string, any) {
 	me := ctxt.CurrentUser()
 	if me.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	myCI, err := me.ContactInfo(ctxt.Ctx())
 	if err != nil {
@@ -536,7 +536,7 @@ func QuickEMail(ctxt ui.AmContext) (string, any) {
 func Hotlist(ctxt ui.AmContext) (string, any) {
 	me := ctxt.CurrentUser()
 	if me.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 	hotlist, err := database.AmGetConferenceHotlist(ctxt.Ctx(), me)
 	if err != nil {

@@ -108,6 +108,13 @@ const (
 	ConferenceFlagBuggyAttachments = uint(1) // buggy attachment behavior
 )
 
+// CMData is the result data passed to the community or conference members page.
+type CMData struct {
+	User  *User
+	Level uint16
+	Lock  bool
+}
+
 // conferenceCache is the cache for Conference objects.
 var conferenceCache *lru.TwoQueueCache = nil
 

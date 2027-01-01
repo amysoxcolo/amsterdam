@@ -198,7 +198,7 @@ func VerifyEmailForm(ctxt ui.AmContext) (string, any) {
 	// If user is not logged in, this is an error.
 	user := ctxt.CurrentUser()
 	if user.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 
 	// If user is already verified, this is a no-op.
@@ -244,7 +244,7 @@ func VerifyEMail(ctxt ui.AmContext) (string, any) {
 	// If user is not logged in, this is an error.
 	user := ctxt.CurrentUser()
 	if user.IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 
 	dlg, err := ui.AmLoadDialog("verify_email")

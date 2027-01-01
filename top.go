@@ -325,7 +325,7 @@ func JumpToShortcut(ctxt ui.AmContext) (string, any) {
  */
 func ManageSideboxes(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 
 	// Retrieve the sideboxes from the database.
@@ -337,11 +337,11 @@ func ManageSideboxes(ctxt ui.AmContext) (string, any) {
 	if ctxt.HasParameter("m") {
 		index := ctxt.QueryParamInt("m", -1)
 		if index == -1 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		delta := ctxt.QueryParamInt("n", 0)
 		if delta == 0 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		err = database.AmReorderSideboxes(ctxt.Ctx(), ctxt.CurrentUserId(), sboxes[index].Sequence, sboxes[index+delta].Sequence)
 		if err != nil {
@@ -353,7 +353,7 @@ func ManageSideboxes(ctxt ui.AmContext) (string, any) {
 	} else if ctxt.HasParameter("d") {
 		index := ctxt.QueryParamInt("d", -1)
 		if index == -1 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		err = database.AmRemoveSidebox(ctxt.Ctx(), ctxt.CurrentUserId(), sboxes[index].Boxid)
 		if err != nil {
@@ -397,7 +397,7 @@ func ManageSideboxes(ctxt ui.AmContext) (string, any) {
  */
 func AddSidebox(ctxt ui.AmContext) (string, any) {
 	if ctxt.CurrentUser().IsAnon {
-		return "error", ELOGIN
+		return "error", ui.ELOGIN
 	}
 
 	newId, err := ctxt.FormFieldInt("sbid")

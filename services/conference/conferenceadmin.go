@@ -9,8 +9,8 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-// Package main contains the high-level Amsterdam logic.
-package main
+// Package conference contains the Amsterdam conferencing service logic.
+package conference
 
 import (
 	"context"
@@ -25,6 +25,7 @@ import (
 	"git.erbosoft.com/amy/amsterdam/database"
 	"git.erbosoft.com/amy/amsterdam/email"
 	"git.erbosoft.com/amy/amsterdam/exports"
+	svc "git.erbosoft.com/amy/amsterdam/services"
 	"git.erbosoft.com/amy/amsterdam/ui"
 	"git.erbosoft.com/amy/amsterdam/util"
 	log "github.com/sirupsen/logrus"
@@ -42,7 +43,7 @@ func EditConferenceForm(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	dlg, err := ui.AmLoadDialog("edit_conference")
@@ -90,7 +91,7 @@ func EditConference(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	dlg, err := ui.AmLoadDialog("edit_conference")
@@ -143,7 +144,7 @@ func ConferenceAliasForm(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	ctxt.VarMap().Set("newAlias", "")
@@ -180,7 +181,7 @@ func ConferenceAliasAdd(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	ctxt.VarMap().Set("confName", conf.Name)
@@ -216,13 +217,6 @@ func ConferenceAliasAdd(ctxt ui.AmContext) (string, any) {
 	return "framed", "conf_aliases.jet"
 }
 
-// CMData is the result data passed to the community or conference members page.
-type CMData struct {
-	User  *database.User
-	Level uint16
-	Lock  bool
-}
-
 /* ConferenceMembers shows the conference members and allows their access levels to be adjusted.
  * Parameters:
  *     ctxt - The AmContext for the request.
@@ -235,7 +229,7 @@ func ConferenceMembers(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Set the first batch of page variables.
@@ -324,7 +318,7 @@ func ConferenceMembers(ctxt ui.AmContext) (string, any) {
 
 	// Generate the result list.
 	total := 0
-	var mr []CMData
+	var mr []database.CMData
 	switch mode {
 	case "conf":
 		total = len(members)
@@ -334,18 +328,18 @@ func ConferenceMembers(ctxt ui.AmContext) (string, any) {
 		if len(members) > int(maxPage) {
 			members = members[:maxPage]
 		}
-		mr = make([]CMData, len(members))
+		mr = make([]database.CMData, len(members))
 		for i := range members {
 			mr[i].User, _ = database.AmGetUser(ctxt.Ctx(), members[i].Uid)
 			mr[i].Level = members[i].Level
 		}
 	case "comm":
-		ulist, t, err := database.AmSearchCommunityMembers(ctxt.Ctx(), comm, SearchUserFieldMap[field], SearchUserOperMap[oper], term, offset, int(maxPage))
+		ulist, t, err := database.AmSearchCommunityMembers(ctxt.Ctx(), comm, svc.SearchUserFieldMap[field], svc.SearchUserOperMap[oper], term, offset, int(maxPage))
 		if err != nil {
 			return "error", err
 		}
 		total = t
-		mr = make([]CMData, len(ulist))
+		mr = make([]database.CMData, len(ulist))
 		for i := range ulist {
 			mr[i].User = ulist[i]
 			mr[i].Level = 0
@@ -361,7 +355,7 @@ func ConferenceMembers(ctxt ui.AmContext) (string, any) {
 	// Set the last few variables and return.
 	ctxt.VarMap().Set("resultList", mr)
 	ctxt.VarMap().Set("total", total)
-	ctxt.VarMap().Set("validUids", strings.Join(util.Map(mr, func(cd CMData) string {
+	ctxt.VarMap().Set("validUids", strings.Join(util.Map(mr, func(cd database.CMData) string {
 		return fmt.Sprintf("%d", cd.User.Uid)
 	}), "|"))
 	if offset > 0 {
@@ -384,7 +378,7 @@ func ConfCustomForm(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	topBlock, bottomBlock, err := conf.GetCustomBlocks(ctxt.Ctx())
@@ -411,7 +405,7 @@ func ConfCustom(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	var err error
@@ -422,7 +416,7 @@ func ConfCustom(ctxt ui.AmContext) (string, any) {
 	} else if ctxt.FormFieldIsSet("update") {
 		err = conf.SetCustomBlocks(ctxt.Ctx(), ctxt.FormField("tx"), ctxt.FormField("bx"))
 	} else {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 	if err != nil {
 		return "error", err
@@ -441,7 +435,7 @@ func ConfReports(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Read", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	ctxt.VarMap().Set("confName", conf.Name)
@@ -457,7 +451,7 @@ func ConfReports(ctxt ui.AmContext) (string, any) {
 		case "read":
 			reportTypeSel = database.ActivityReportReaders
 		default:
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		ctxt.VarMap().Set("reportMode", reportMode)
 		if ctxt.HasParameter("t") {
@@ -518,7 +512,7 @@ func ConferenceEmailForm(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.EMailParticipants", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	topics, err := database.AmListTopics(ctxt.Ctx(), conf.ConfId, ctxt.CurrentUserId(), database.TopicViewAll, database.TopicSortName, true)
@@ -546,14 +540,14 @@ func ConferenceEmail(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.EMailParticipants", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Handle button presses.
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", fmt.Sprintf("%s/manage", ctxt.GetScratch("ConferenceLink"))
 	} else if !ctxt.FormFieldIsSet("send") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	// extract user selector
@@ -565,7 +559,7 @@ func ConferenceEmail(ctxt ui.AmContext) (string, any) {
 	case "1":
 		userSelect = database.ActiveUserReaders
 	default:
-		return "error", EINVAL
+		return "error", ui.EINVAL
 	}
 
 	// extract number of days
@@ -619,7 +613,7 @@ func ConferenceEmail(ctxt ui.AmContext) (string, any) {
 	myUID := ctxt.CurrentUserId()
 	myIP := ctxt.RemoteIP()
 	log.Infof("ConferenceEmail: About to send mass E-mail to %d recipients", len(recipients))
-	ampool.Submit(func(ctx context.Context) {
+	ctxt.Background().Submit(func(ctx context.Context) {
 		start := time.Now()
 	RunLoop:
 		for _, addr := range recipients {
@@ -656,7 +650,7 @@ func ConferenceExportForm(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	topics, err := database.AmListTopics(ctxt.Ctx(), conf.ConfId, ctxt.CurrentUserId(), database.TopicViewAll, database.TopicSortNumber, true)
@@ -682,13 +676,13 @@ func ConferenceExport(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", fmt.Sprintf("%s/manage", ctxt.GetScratch("ConferenceLink"))
 	} else if !ctxt.FormFieldIsSet("export") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	// Get the topic numbers selected.
@@ -756,7 +750,7 @@ func ConferenceImport(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Change", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	ctxt.VarMap().Set("confName", conf.Name)
@@ -770,7 +764,7 @@ func ConferenceImport(ctxt ui.AmContext) (string, any) {
 	if ctxt.FormFieldIsSet("cancel") {
 		return "redirect", fmt.Sprintf("%s/manage", ctxt.GetScratch("ConferenceLink"))
 	} else if !ctxt.FormFieldIsSet("import") {
-		return "error", EBUTTON
+		return "error", ui.EBUTTON
 	}
 
 	mode := 0
@@ -822,7 +816,7 @@ func DeleteConference(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Delete", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the delete
@@ -831,7 +825,7 @@ func DeleteConference(ctxt ui.AmContext) (string, any) {
 		return "error", err
 	}
 	if mbox.Validate(ctxt, "yes") {
-		err := conf.Delete(ctxt.Ctx(), comm, ctxt.CurrentUser(), ctxt.RemoteIP(), ampool)
+		err := conf.Delete(ctxt.Ctx(), comm, ctxt.CurrentUser(), ctxt.RemoteIP(), ctxt.Background())
 		if err != nil {
 			return "error", err
 		}
@@ -856,7 +850,7 @@ func DeleteConference(ctxt ui.AmContext) (string, any) {
 func CreateConferenceForm(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Create", ctxt.EffectiveLevel()) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	dlg, err := ui.AmLoadDialog("create_conference")
@@ -877,7 +871,7 @@ func CreateConferenceForm(ctxt ui.AmContext) (string, any) {
 func CreateConference(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Create", ctxt.EffectiveLevel()) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	dlg, err := ui.AmLoadDialog("create_conference")
@@ -918,13 +912,13 @@ func CreateConference(ctxt ui.AmContext) (string, any) {
 func ManageConferenceList(ctxt ui.AmContext) (string, any) {
 	comm := ctxt.CurrentCommunity()
 	if !comm.TestPermission("Community.Create", ctxt.EffectiveLevel()) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	if ctxt.HasParameter("t") {
 		confid := ctxt.QueryParamInt("t", -1)
 		if confid == -1 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		conf, err := database.AmGetConference(ctxt.Ctx(), int32(confid))
 		if err != nil {
@@ -947,11 +941,11 @@ func ManageConferenceList(ctxt ui.AmContext) (string, any) {
 	if ctxt.HasParameter("m") {
 		index := ctxt.QueryParamInt("m", -1)
 		if index == -1 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		delta := ctxt.QueryParamInt("n", 0)
 		if delta == 0 {
-			return "error", EINVAL
+			return "error", ui.EINVAL
 		}
 		err = database.AmReorderConferences(ctxt.Ctx(), comm.Id, clist[index].Sequence, clist[index+delta].Sequence)
 		if err != nil {
@@ -996,7 +990,7 @@ func ManageDeleteConference(ctxt ui.AmContext) (string, any) {
 	conf := ctxt.GetScratch("currentConference").(*database.Conference)
 	myLevel := ctxt.GetScratch("levelInConference").(uint16)
 	if !conf.TestPermission("Conference.Delete", myLevel) {
-		return "error", ENOPERM
+		return "error", ui.ENOPERM
 	}
 
 	// Load the message box, and, if we have a valid "yes," then perform the delete
@@ -1005,7 +999,7 @@ func ManageDeleteConference(ctxt ui.AmContext) (string, any) {
 		return "error", err
 	}
 	if mbox.Validate(ctxt, "yes") {
-		err := conf.Delete(ctxt.Ctx(), comm, ctxt.CurrentUser(), ctxt.RemoteIP(), ampool)
+		err := conf.Delete(ctxt.Ctx(), comm, ctxt.CurrentUser(), ctxt.RemoteIP(), ctxt.Background())
 		if err != nil {
 			return "error", err
 		}

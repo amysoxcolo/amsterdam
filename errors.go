@@ -12,36 +12,17 @@
 package main
 
 import (
-	"errors"
 	"fmt"
-	"net/http"
 	"time"
 	"uuid"
 
 	"git.erbosoft.com/amy/amsterdam/config"
 	"git.erbosoft.com/amy/amsterdam/ui"
+	"git.erbosoft.com/amy/amsterdam/util"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	log "github.com/sirupsen/logrus"
 )
-
-// EBUTTON is the standard error for an unknown button.
-var EBUTTON error = errors.New("invalid or unknown button pressed")
-
-// EINVAL is the standard error for an invalid parameter.
-var EINVAL error = errors.New("invalid parameter to operation")
-
-// ELOGIN is the standard error for not being logged in
-var ELOGIN error = errors.New("you are not logged in")
-
-// ENOPERM is the standard "not permitted" error message.
-var ENOPERM *echo.HTTPError = echo.NewHTTPError(http.StatusForbidden, "you are not permitted to perform this operation")
-
-// ENOACCESS is the standard "no access" error message.
-var ENOACCESS *echo.HTTPError = echo.NewHTTPError(http.StatusForbidden, "you are not permitted to access this page")
-
-// EPARAM is an error for no parameters being specified.
-var EPARAM error = errors.New("no parameters specified")
 
 /* NotImplPage is used for all TODO links, to show that something hasn't yet been implemented.
  * Parameters:
@@ -96,7 +77,7 @@ func rateLimitErrorHandler(c *echo.Context, err error) error {
 
 // rateLimitDenyHandler is called if the rate limit is exceeded by a connection.
 func rateLimitDenyHandler(c *echo.Context, identifier string, err error) error {
-	log.Errorf("request %s tripped rate limiter", c.Request().Context().Value(CONTEXTVAL_REQUESTID).(uuid.UUID).String())
+	log.Errorf("request %s tripped rate limiter", c.Request().Context().Value(util.CONTEXTVAL_REQUESTID).(uuid.UUID).String())
 	return ui.AmWithTempContext(c, func(ctxt ui.AmContext) (string, any) {
 		ctxt.VarMap().Set("identifier", fmt.Sprintf("%s/%s", identifier, ctxt.RemoteIP()))
 		return "ratelimit", err

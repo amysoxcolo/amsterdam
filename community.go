@@ -337,7 +337,7 @@ func UnjoinCommunityConfirm(ctxt ui.AmContext) (string, any) {
 		ctxt.ClearCommunityContext()
 		return "redirect", returnURL
 	}
-	return "error", EBUTTON
+	return "error", ui.EBUTTON
 }
 
 /* MemberList lists the members of the community.

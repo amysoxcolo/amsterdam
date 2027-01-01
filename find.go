@@ -16,23 +16,9 @@ import (
 	"strconv"
 
 	"git.erbosoft.com/amy/amsterdam/database"
+	svc "git.erbosoft.com/amy/amsterdam/services"
 	"git.erbosoft.com/amy/amsterdam/ui"
 )
-
-// SearchUserFieldMap maps field names to search field indexes.
-var SearchUserFieldMap = map[string]int{
-	"name":  database.SearchUserFieldName,
-	"descr": database.SearchUserFieldDescription,
-	"first": database.SearchUserFieldFirstName,
-	"last":  database.SearchUserFieldLastName,
-}
-
-// SearchUserOperMap maps operator names to search operator indices.
-var SearchUserOperMap = map[string]int{
-	"st": database.SearchUserOperPrefix,
-	"in": database.SearchUserOperSubstring,
-	"re": database.SearchUserOperRegex,
-}
 
 // loadCategoryInformation loads the current category information to the context.
 func loadCategoryInformation(ctxt ui.AmContext, offset int) error {
@@ -235,11 +221,11 @@ func Find(ctxt ui.AmContext) (string, any) {
 	case "USR":
 		var iField, iOper int
 		var ok bool
-		if iField, ok = SearchUserFieldMap[field]; !ok {
+		if iField, ok = svc.SearchUserFieldMap[field]; !ok {
 			ctxt.VarMap().Set("errorMessage", "invalid parameter to find")
 			return "framed", "find.jet"
 		}
-		if iOper, ok = SearchUserOperMap[oper]; !ok {
+		if iOper, ok = svc.SearchUserOperMap[oper]; !ok {
 			ctxt.VarMap().Set("errorMessage", "invalid parameter to find")
 			return "framed", "find.jet"
 		}

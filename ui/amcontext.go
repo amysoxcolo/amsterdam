@@ -45,6 +45,7 @@ const (
 type AmContext interface {
 	AddFrameMetadata(int, string, string)
 	AddHeader(string, string)
+	Background() *util.WorkerPool
 	ClearCommunityContext()
 	ClearLoginCookie()
 	ClearSession()
@@ -96,6 +97,9 @@ type AmContext interface {
  *----------------------------------------------------------------------------
  */
 
+// ampool is the worker pool for one-shot background tasks.
+var _ampool *util.WorkerPool
+
 // amContext is the internal structure that implements AmContext.
 type amContext struct {
 	echoContext    *echo.Context
@@ -127,6 +131,11 @@ func (c *amContext) AddFrameMetadata(selector int, name string, value string) {
 // AddHeader adds a header to the response.
 func (c *amContext) AddHeader(key, value string) {
 	c.echoContext.Response().Header().Add(key, value)
+}
+
+// Background returns the worker pool to be used for background tasks.
+func (c *amContext) Background() *util.WorkerPool {
+	return _ampool
 }
 
 // ClearCommunityContext clears the community context so changes will be reflected.
@@ -672,4 +681,14 @@ func AmContextCreator(next echo.HandlerFunc) echo.HandlerFunc {
 		}
 		return err
 	}
+}
+
+// AmStartBackground starts the background worker pool running.
+func AmStartBackground(ctx context.Context) {
+	_ampool = util.AmNewPool(context.WithValue(ctx, util.CONTEXTVAL_NAME, "ampool"), config.GlobalConfig.Tuning.WorkerTasks,
+		config.GlobalConfig.Tuning.Queues.WorkerTasks)
+	go func() {
+		<-ctx.Done()
+		_ampool.Shutdown()
+	}()
 }
